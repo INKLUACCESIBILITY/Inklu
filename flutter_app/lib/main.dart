@@ -97,7 +97,11 @@ Future<void> _initializePushNotifications() async {
     final token = sessionToken;
     if (token != null && token.isNotEmpty) {
       _nav.currentState?.push(MaterialPageRoute(
-        builder: (_) => NotificationsPage(token: token, api: api),
+        builder: (_) => NotificationsPage(token: token, api: api, onOpenConversation: (applicationId) async {
+          await _nav.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(
+            applicationId: applicationId, token: token, title: 'Conversación de postulación',
+          )));
+        }),
       ));
     }
   });
@@ -288,7 +292,11 @@ Future<void> showNotifications(BuildContext context) async {
   await Navigator.push<void>(
     context,
     MaterialPageRoute(
-      builder: (_) => NotificationsPage(token: token, api: api),
+      builder: (_) => NotificationsPage(token: token, api: api, onOpenConversation: (applicationId) async {
+        await _nav.currentState?.push(MaterialPageRoute(builder: (_) => ChatScreen(
+          applicationId: applicationId, token: token, title: 'Conversación de postulación',
+        )));
+      }),
     ),
   );
   await refreshUnreadNotificationCount(token);
@@ -1315,7 +1323,10 @@ class _CandidateHomeState extends State<CandidateHome> {
     return Dash(
       title: tab == 2 ? 'Mis postulaciones' : 'Hola, ${sessionUser?['name'] ?? 'candidato'}',
       tab: tab,
-      onTab: (x) => setState(() => tab = x),
+      onTab: (x) {
+        setState(() => tab = x);
+        if (x == 2) load();
+      },
       children: tab == 0
           ? [
               const Text('Encuentra oportunidades laborales inclusivas.', style: TextStyle(color: muted)),
