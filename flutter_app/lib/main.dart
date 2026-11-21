@@ -4753,6 +4753,128 @@ class Shell extends StatelessWidget {
         ),
       );
 }
+class EmailVerificationBanner extends StatefulWidget {
+  const EmailVerificationBanner({super.key});
+
+  @override
+  State<EmailVerificationBanner> createState() => _EmailVerificationBannerState();
+}
+
+class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
+  bool sending = false;
+  bool sent = false;
+
+  Future<void> sendVerificationLink() async {
+    final token = sessionToken;
+    if (token == null || token.isEmpty || sending) return;
+
+    setState(() {
+      sending = true;
+      sent = false;
+    });
+
+    try {
+      await api.requestEmailVerification(token);
+      if (!mounted) return;
+      setState(() => sent = true);
+      toast('Enlace enviado. Revisa tu correo y la carpeta de spam.');
+    } catch (error) {
+      if (!mounted) return;
+      toast(error.toString().replaceFirst('Exception: ', 'No se pudo enviar el enlace: '));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final email = sessionUser?['email']?.toString().trim() ?? '';
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      label: 'Verificación de correo pendiente',
+      hint: 'Tu cuenta todavía no está verificada. Usa el botón Enviar enlace de verificación para recibir un correo y confirmar tu dirección.',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF7E6),
+          border: Border.all(color: const Color(0xFFE9B949)),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.mark_email_unread_outlined, color: Color(0xFF8A5700)),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Verifica tu correo electrónico',
+                    style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF694100)),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Text(
+              email.isEmpty
+                  ? 'Confirma tu dirección de correo para completar la verificación de tu cuenta.'
+                  : 'Enviaremos el enlace a $email. Revisa también la carpeta de spam.',
+              style: const TextStyle(color: Color(0xFF694100), height: 1.4),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: Semantics(
+                button: true,
+                enabled: !sending,
+                label: 'Enviar enlace de verificación',
+                hint: 'Envía un correo para verificar tu cuenta de INKLU.',
+                child: ExcludeSemantics(
+                  child: FilledButton.icon(
+                    onPressed: sending ? null : sendVerificationLink,
+                    icon: sending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          )
+                        : const Icon(Icons.mark_email_read_outlined),
+                    label: Text(
+                      sending
+                          ? 'Enviando enlace...'
+                          : sent
+                              ? 'Enviar otro enlace'
+                              : 'Enviar enlace de verificación',
+                    ),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 48),
+                      backgroundColor: const Color(0xFF4F46E5),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (sent) ...[
+              const SizedBox(height: 8),
+              const Semantics(
+                liveRegion: true,
+                label: 'Enlace de verificación enviado. Revisa tu correo.',
+                child: Text(
+                  'Enlace enviado. Revisa tu bandeja de entrada.',
+                  style: TextStyle(color: Color(0xFF166534), fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class Dash extends StatelessWidget {
   final String title;
   final int tab;
@@ -4830,6 +4952,10 @@ class Dash extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
+        if (sessionUser?['emailVerified'] != true) ...[
+          const EmailVerificationBanner(),
+          const SizedBox(height: 14),
+        ],
         ...children,
       ],
     ),
