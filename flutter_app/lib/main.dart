@@ -4859,7 +4859,7 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
             ),
             if (sent) ...[
               const SizedBox(height: 8),
-              const Semantics(
+              Semantics(
                 liveRegion: true,
                 label: 'Enlace de verificación enviado. Revisa tu correo.',
                 child: Text(
