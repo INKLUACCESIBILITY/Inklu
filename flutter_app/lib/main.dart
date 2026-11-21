@@ -3120,15 +3120,40 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: const Color(0xFFEDE9FE),
-                    backgroundImage: profilePhotoBytes == null
-                        ? null
-                        : MemoryImage(profilePhotoBytes!),
-                    child: profilePhotoBytes == null
-                        ? const Icon(Icons.person_outline, color: primary, size: 32)
-                        : null,
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      CircleAvatar(
+                        radius: 32,
+                        backgroundColor: const Color(0xFFEDE9FE),
+                        backgroundImage: profilePhotoBytes == null
+                            ? null
+                            : MemoryImage(profilePhotoBytes!),
+                        child: profilePhotoBytes == null
+                            ? const Icon(Icons.person_outline, color: primary, size: 32)
+                            : null,
+                      ),
+                      if (user?['emailVerified'] == true)
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Semantics(
+                            label: 'Correo electrónico verificado',
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2),
+                              ),
+                              child: const Icon(
+                                Icons.verified,
+                                color: Color(0xFF16A34A),
+                                size: 22,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -4433,11 +4458,36 @@ class _CompanyProfilePanelState extends State<CompanyProfilePanel> {
           ),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: const Color(0xFFEDE9FE),
-                backgroundImage: profilePhotoBytes == null ? null : MemoryImage(profilePhotoBytes!),
-                child: profilePhotoBytes == null ? const Icon(Icons.business_outlined, color: primary, size: 33) : null,
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  CircleAvatar(
+                    radius: 34,
+                    backgroundColor: const Color(0xFFEDE9FE),
+                    backgroundImage: profilePhotoBytes == null ? null : MemoryImage(profilePhotoBytes!),
+                    child: profilePhotoBytes == null ? const Icon(Icons.business_outlined, color: primary, size: 33) : null,
+                  ),
+                  if (user?['emailVerified'] == true)
+                    Positioned(
+                      right: -2,
+                      bottom: -2,
+                      child: Semantics(
+                        label: 'Correo electrónico verificado',
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.verified,
+                            color: Color(0xFF16A34A),
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(width: 12),
               Expanded(
