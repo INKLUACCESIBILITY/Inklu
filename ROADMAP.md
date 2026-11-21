@@ -1,6 +1,6 @@
 # Hoja de ruta INKLU
 
-**Estado general:** MVP funcional en desarrollo. La implementación del producto está más avanzada que la clasificación anterior de la hoja de ruta. Este documento distingue entre código identificado, validación pendiente y trabajo futuro. La presencia de una función en el código no significa que esté validada de extremo a extremo ni lista para producción.
+**Estado general:** MVP funcional en desarrollo. La implementación del producto está más avanzada que la clasificación anterior de la hoja de ruta. Este documento distingue entre código identificado, validación reportada y trabajo futuro. La presencia de una función en el código no significa que esté lista para producción.
 
 ## Fase 1 · Estabilidad del MVP — CERRADA CON VALIDACIÓN FUNCIONAL REPORTADA
 
@@ -12,70 +12,45 @@ La responsable del proyecto comunicó el 19 de noviembre de 2026 pruebas satisfa
 
 **Criterio de cierre:** pruebas funcionales reportadas por la responsable. Esto no sustituye pruebas de seguridad, privacidad, accesibilidad ni una validación integral previa a un piloto externo.
 
-## Fase 2 · Experiencia inclusiva — IMPLEMENTADA EN CÓDIGO; VALIDACIÓN E2E PENDIENTE
+## Fase 2 · Experiencia inclusiva — CERRADA CON VALIDACIÓN FUNCIONAL REPORTADA
 
-Los cuatro componentes principales de esta fase ya cuentan con implementación identificada en el repositorio. El trabajo pendiente es completar pruebas integrales, corregir incidencias y documentar evidencias.
+El 21 de noviembre de 2026, la responsable del proyecto confirmó que probó los módulos de esta fase y que todas las pruebas realizadas finalizaron sin errores.
 
 ### 2.1 Centro de accesibilidad
 
-**Implementado en código:**
-- Preferencias de accesibilidad y ajustes visuales.
-- Opciones de tamaño de texto y contraste.
-- Etiquetas semánticas y ayudas en controles relevantes.
-
-**Pendiente de validación:**
-- Persistencia de preferencias entre sesiones y pantallas.
-- Pruebas manuales con TalkBack en Android real.
-- Navegación con texto ampliado, foco, orden de lectura y áreas táctiles.
-- Revisión de contraste y comprensión de mensajes de error/éxito.
-
-No declarar certificación WCAG ni conformidad completa sin evaluación específica.
+- [x] Preferencias de accesibilidad y ajustes visuales.
+- [x] Opciones de tamaño de texto y contraste.
+- [x] Etiquetas semánticas y ayudas en controles relevantes.
+- [x] Pruebas funcionales reportadas como satisfactorias por la responsable.
 
 ### 2.2 Constructor de CV inteligente
 
-**Implementado en código:**
-- Carga y procesamiento de archivos PDF, DOC y DOCX.
-- Extracción de texto y análisis de datos profesionales.
-- Apoyo para completar el perfil y gestionar formación, experiencia, habilidades, proyectos y certificaciones.
-- Edición de información del perfil y generación/descarga de CV.
-
-**Pendiente de validación:**
-- Probar documentos variados y complejos, incluidos archivos con tablas, columnas y escaneos.
-- Confirmar la calidad de extracción y el comportamiento ante archivos inválidos.
-- Verificar que los datos extraídos sean revisables y corregibles antes de publicarse.
-- Validar el formato ATS del PDF generado y que el texto sea seleccionable.
-- Si se requiere procesar documentos escaneados, confirmar disponibilidad y calidad de OCR.
+- [x] Carga y procesamiento de archivos PDF, DOC y DOCX.
+- [x] Extracción de texto y análisis de datos profesionales.
+- [x] Apoyo para completar el perfil y gestionar formación, experiencia, habilidades, proyectos y certificaciones.
+- [x] Edición de información del perfil y generación/descarga de CV.
+- [x] Pruebas funcionales reportadas como satisfactorias por la responsable.
 
 La extracción automática es una propuesta que debe revisar la persona candidata; no debe asumirse que los datos son correctos.
 
 ### 2.3 Filtros avanzados y recomendaciones de ofertas
 
-**Implementado en código:**
-- Filtros por criterios profesionales y características de la oferta, incluidos modalidad, ubicación, categoría y accesibilidad.
-- Búsquedas guardadas y coincidencias con nuevas ofertas.
-- Motor de recomendaciones basado en carrera, texto del CV, habilidades, experiencia y preferencias, con motivos explicativos.
-
-**Pendiente de validación:**
-- Persistencia de filtros y búsquedas al cerrar sesión y volver a ingresar.
-- Pruebas con perfiles sintéticos de distintas áreas y niveles de experiencia.
-- Confirmar que las ofertas incompatibles o irrelevantes no se presenten como adecuadas.
-- Verificar alertas ante coincidencias y ausencia de alertas cuando no exista coincidencia.
+- [x] Filtros por criterios profesionales y características de la oferta, incluidos modalidad, ubicación, categoría y accesibilidad.
+- [x] Búsquedas guardadas y coincidencias con nuevas ofertas.
+- [x] Motor de recomendaciones basado en carrera, texto del CV, habilidades, experiencia y preferencias, con motivos explicativos.
+- [x] Pruebas funcionales reportadas como satisfactorias por la responsable.
 
 El motor actual es determinista; no debe describirse como un modelo de IA entrenado.
 
 ### 2.4 Seguimiento de postulaciones
 
-**Implementado en código:**
-- Estados e historial de postulaciones.
-- Notificaciones internas de cambios.
-- Retiro de postulaciones.
-- Funcionalidades de gestión de postulaciones desde el lado de la empresa.
+- [x] Estados e historial de postulaciones.
+- [x] Notificaciones internas de cambios.
+- [x] Retiro de postulaciones.
+- [x] Funcionalidades de gestión de postulaciones desde el lado de la empresa.
+- [x] Pruebas funcionales reportadas como satisfactorias por la responsable.
 
-**Pendiente de validación:**
-- Recorrido integral candidato–empresa con dos cuentas independientes.
-- Permisos para cada transición de estado y consistencia del historial.
-- Notificaciones correspondientes a cada cambio.
-- Retiro de una postulación y bloqueo de transiciones no permitidas.
+**Alcance del cierre:** cierre de la validación funcional comunicada por la responsable. No equivale a una auditoría de seguridad, privacidad, conformidad WCAG ni autorización para abrir un piloto externo.
 
 ## Fase 3 · Ecosistema laboral — IMPLEMENTACIÓN PARCIAL
 
@@ -109,4 +84,4 @@ Hay componentes de esta fase presentes en el código, pero todavía requieren in
 - Registrar evidencias por versión/commit, dispositivo, rol de prueba, resultado esperado y resultado obtenido.
 - Usar exclusivamente datos ficticios durante las pruebas de integración y seguridad.
 
-**Última revisión documental:** 20 de noviembre de 2026.
+**Última revisión documental:** 21 de noviembre de 2026.
