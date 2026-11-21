@@ -1425,7 +1425,6 @@ app.get('/api/applications', auth, async (req, res) => {
     const legacyStatus = {
       'Postulado': 'Postulada',
       'CV visto': 'En revisión',
-      'En proceso': 'Entrevista',
       'Aceptado': 'Seleccionada',
       'Proceso terminado': 'No seleccionada'
     }[requestedStatus];
