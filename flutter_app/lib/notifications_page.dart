@@ -9,11 +9,13 @@ const _notificationsLine = Color(0xFFE2E8F0);
 class NotificationsPage extends StatefulWidget {
   final String token;
   final ApiService api;
+  final Future<void> Function(String applicationId)? onOpenConversation;
 
   const NotificationsPage({
     super.key,
     required this.token,
     required this.api,
+    this.onOpenConversation,
   });
 
   @override
@@ -151,6 +153,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
+  Future<void> openNotification(Map<String, dynamic> item, int index) async {
+    await markAsRead(index);
+    if (!mounted || selectedIds.isNotEmpty) return;
+    final type = item['type']?.toString();
+    final applicationId = item['relatedId']?.toString() ?? '';
+    if (type == 'application_message' && applicationId.isNotEmpty && onOpenConversation != null) {
+      await onOpenConversation!(applicationId);
+    }
+  }
+
   Widget notificationCard(Map<String, dynamic> item, int index) {
     final read = item['read'] == true;
     final id = item['id']?.toString() ?? '';
@@ -185,7 +197,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           if (selectedIds.isNotEmpty) {
             if (id.isNotEmpty) toggleSelection(id);
           } else {
-            markAsRead(index);
+            openNotification(item, index);
           }
         },
         onLongPress: id.isEmpty ? null : () => toggleSelection(id),
