@@ -10,6 +10,7 @@ test('normaliza los estados heredados al flujo actual', () => {
   assert.equal(normalizeApplicationStatus('Postulada'), 'Postulado');
   assert.equal(normalizeApplicationStatus('En revisión'), 'CV visto');
   assert.equal(normalizeApplicationStatus('Entrevista'), 'Entrevista');
+  assert.equal(normalizeApplicationStatus('En proceso'), 'En proceso');
   assert.equal(normalizeApplicationStatus('Seleccionada'), 'Aceptado');
   assert.equal(normalizeApplicationStatus('No seleccionada'), 'Proceso terminado');
 });
