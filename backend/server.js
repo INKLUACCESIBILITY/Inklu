@@ -1875,6 +1875,147 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
+
+
+// ===== Consola administrativa INKLU =====
+// Todos estos endpoints requieren autenticación y autorización administrativa en backend.
+function adminPagination(req) {
+  const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
+  const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
+  return { page, limit, skip: (page - 1) * limit };
+}
+
+app.get('/api/admin/dashboard', auth, requireAdmin, async (req, res) => {
+  try {
+    const [candidates, companies, jobs, activeJobs, pendingReports, reviewingReports, resolvedReports, pendingVerifications] = await Promise.all([
+      User.countDocuments({ role: 'candidate' }),
+      User.countDocuments({ role: 'company' }),
+      Job.countDocuments({}),
+      Job.countDocuments({ active: true }),
+      Report.countDocuments({ status: 'open' }),
+      Report.countDocuments({ status: 'reviewing' }),
+      Report.countDocuments({ status: { $in: ['resolved', 'dismissed'] } }),
+      User.countDocuments({ role: 'company', 'companyVerification.status': 'pending' })
+    ]);
+    return res.json({ candidates, companies, jobs, activeJobs, reports: { pending: pendingReports, reviewing: reviewingReports, resolved: resolvedReports }, pendingVerifications });
+  } catch (error) {
+    console.error('Error cargando dashboard administrativo:', error);
+    return res.status(500).json({ message: 'No se pudieron cargar las estadísticas.' });
+  }
+});
+
+app.get('/api/admin/candidates', auth, requireAdmin, async (req, res) => {
+  try {
+    const { page, limit, skip } = adminPagination(req);
+    const search = String(req.query.search || '').trim().slice(0, 100);
+    const filter = { role: 'candidate' };
+    if (search) filter.$or = [{ name: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {'), $options: 'i' } }, { email: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {'), $options: 'i' } }];
+    const [items, total] = await Promise.all([
+      User.find(filter).select('name email phone emailVerified country createdAt profile.education profile.university profile.academicStatus').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      User.countDocuments(filter)
+    ]);
+    return res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    console.error('Error listando candidatos:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar los candidatos.' });
+  }
+});
+
+app.get('/api/admin/companies', auth, requireAdmin, async (req, res) => {
+  try {
+    const { page, limit, skip } = adminPagination(req);
+    const search = String(req.query.search || '').trim().slice(0, 100);
+    const filter = { role: 'company' };
+    if (search) {
+      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {');
+      filter.$or = [{ name: { $regex: safe, $options: 'i' } }, { email: { $regex: safe, $options: 'i' } }, { ruc: { $regex: safe, $options: 'i' } }];
+    }
+    const [items, total] = await Promise.all([
+      User.aggregate([
+        { $match: filter },
+        { $lookup: { from: Job.collection.name, localField: '_id', foreignField: 'companyId', as: 'companyJobs' } },
+        { $addFields: { publishedJobs: { $size: '$companyJobs' }, activeJobs: { $size: { $filter: { input: '$companyJobs', as: 'job', cond: { $eq: ['$job.active', true] } } } } } },
+        { $project: { name: 1, email: 1, ruc: 1, companyProfile: 1, companyVerification: { status: '$companyVerification.status', reviewedAt: '$companyVerification.reviewedAt' }, publishedJobs: 1, activeJobs: 1, createdAt: 1 } },
+        { $sort: { createdAt: -1 } }, { $skip: skip }, { $limit: limit }
+      ]),
+      User.countDocuments(filter)
+    ]);
+    return res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    console.error('Error listando empresas:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar las empresas.' });
+  }
+});
+
+app.get('/api/admin/jobs', auth, requireAdmin, async (req, res) => {
+  try {
+    const { page, limit, skip } = adminPagination(req);
+    const filter = {};
+    if (req.query.active === 'true') filter.active = true;
+    if (req.query.active === 'false') filter.active = false;
+    const [items, total] = await Promise.all([
+      Job.find(filter).populate('companyId', 'name email companyVerification.status').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Job.countDocuments(filter)
+    ]);
+    return res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    console.error('Error listando ofertas para administración:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar las ofertas.' });
+  }
+});
+
+app.get('/api/admin/reports', auth, requireAdmin, async (req, res) => {
+  try {
+    const { page, limit, skip } = adminPagination(req);
+    const status = String(req.query.status || '').trim();
+    const filter = {};
+    if (['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) filter.status = status;
+    const [items, total] = await Promise.all([
+      Report.find(filter)
+        .populate('reporterId', 'name email role')
+        .populate({ path: 'jobId', select: 'title description active companyId createdAt', populate: { path: 'companyId', select: 'name email ruc companyProfile companyVerification.status' } })
+        .populate('resolvedBy', 'name email')
+        .sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
+      Report.countDocuments(filter)
+    ]);
+    return res.json({ items, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+  } catch (error) {
+    console.error('Error listando denuncias:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar las denuncias.' });
+  }
+});
+
+app.post('/api/admin/reports/:reportId/resolve', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.reportId)) return res.status(400).json({ message: 'Identificador de denuncia no válido.' });
+    const decision = String(req.body?.decision || '').trim().toLowerCase();
+    const removeJob = req.body?.removeJob === true;
+    const note = String(req.body?.note || '').trim();
+    if (!['valid', 'not_applicable'].includes(decision)) return res.status(400).json({ message: 'La decisión debe ser valid o not_applicable.' });
+    if (note.length > 1500) return res.status(400).json({ message: 'La nota no puede superar los 1500 caracteres.' });
+    if (removeJob && decision !== 'valid') return res.status(400).json({ message: 'Solo una denuncia válida puede retirar una oferta.' });
+    const report = await Report.findById(req.params.reportId);
+    if (!report) return res.status(404).json({ message: 'Denuncia no encontrada.' });
+    if (['resolved', 'dismissed'].includes(report.status)) return res.status(409).json({ message: 'Esta denuncia ya fue resuelta.' });
+    let jobRemoved = false;
+    if (removeJob) {
+      const job = await Job.findById(report.jobId);
+      if (job && job.active) { job.active = false; await job.save(); jobRemoved = true; }
+    }
+    report.status = decision === 'valid' ? 'resolved' : 'dismissed';
+    report.resolutionDecision = decision;
+    report.resolutionAction = jobRemoved ? 'job_removed' : 'none';
+    report.resolutionNote = note;
+    report.resolvedBy = req.user._id;
+    report.resolvedAt = new Date();
+    await report.save();
+    return res.json({ message: 'Resolución registrada correctamente.', report: { id: String(report._id), status: report.status, decision, action: report.resolutionAction, resolvedAt: report.resolvedAt } });
+  } catch (error) {
+    console.error('Error resolviendo denuncia:', error);
+    return res.status(500).json({ message: 'No se pudo registrar la resolución.' });
+  }
+});
+
 app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {
   try {
     const companies = await User.find({
