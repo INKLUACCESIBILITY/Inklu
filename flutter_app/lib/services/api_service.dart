@@ -108,6 +108,18 @@ class ApiService {
     if (response.statusCode == 404) return null; if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('No se pudo cargar la foto de perfil.');
     final contentType = response.headers['content-type'] ?? ''; if (!contentType.startsWith('image/')) throw Exception('El servidor devolvió un archivo que no es una imagen.'); return response.bodyBytes;
   }
+  Future<List<dynamic>> adminCompanyVerifications(String token) async {
+    final result = await _getMap('/admin/company-verifications', token);
+    return result['requests'] is List ? result['requests'] as List<dynamic> : const [];
+  }
+  Future<Uint8List> adminCompanyVerificationDocument(String token, String companyId) async {
+    final response = await http.get(Uri.parse('$baseUrl/admin/company-verifications/$companyId/document'), headers: _headers(token)).timeout(const Duration(seconds:45));
+    if(response.statusCode<200 || response.statusCode>=300) { var message='No se pudo descargar la constancia RUC.'; try { final data=jsonDecode(utf8.decode(response.bodyBytes)); if(data is Map && data['message']!=null) message=data['message'].toString(); } catch(_) {} throw Exception(message); }
+    return response.bodyBytes;
+  }
+  Future<Map<String,dynamic>> reviewCompanyVerification(String token,String companyId,{required String decision,String note=''}) =>
+      _postAuth('/admin/company-verifications/$companyId/review',token,{'decision':decision,'note':note});
+
   Future<Map<String, dynamic>> profile(String token) async => _getMap('/profile/me', token);
   Future<Map<String, dynamic>> updateProfile(String token, Map<String, dynamic> data) async => _patch('/profile/me', token, data);
   Future<Map<String, dynamic>> createJob(String token, Map<String, dynamic> data) async => _postAuth('/company/jobs', token, data);
