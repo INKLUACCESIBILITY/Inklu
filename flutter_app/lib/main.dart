@@ -55,6 +55,8 @@ dynamic _firstNonEmptyLabelValue(List<dynamic> values) {
 String _skillLabel(dynamic raw) => _readableLabel(raw, _legacySkillLabels);
 
 final api=ApiService(); String? sessionToken; Map<String,dynamic>? sessionUser;
+const Set<String> _adminEmails = {'18100102@ue.edu.pe','isabellam.montoya.im@gmail.com'};
+bool _isAdminAccount(Map<String, dynamic>? user) => _adminEmails.contains(user?['email']?.toString().trim().toLowerCase());
 StreamSubscription<String>? _fcmTokenSubscription;
 
 @pragma('vm:entry-point')
@@ -388,7 +390,7 @@ class _AppStartState extends State<AppStart> {
       return const Scaffold(body: Center(child: CircularProgressIndicator(color: primary)));
     }
     if (restored && sessionToken != null && sessionUser != null) {
-      return sessionUser?['role'] == 'company' ? const CompanyHome() : const CandidateHome();
+      return _isAdminAccount(sessionUser) ? const AdminVerificationsPage() : (sessionUser?['role'] == 'company' ? const CompanyHome() : const CandidateHome());
     }
     return const Welcome();
   }
@@ -832,13 +834,13 @@ Future<void> go() async {
         }
       }
       await saveLoginSession(rememberSession);
+      final isAdmin = _isAdminAccount(sessionUser);
       final company = sessionUser?['role'] == 'company';
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
-            builder: (_) =>
-                company ? const CompanyHome() : const CandidateHome(),
+            builder: (_) => isAdmin ? const AdminVerificationsPage() : (company ? const CompanyHome() : const CandidateHome()),
           ),
           (_) => false,
         );
@@ -3797,6 +3799,82 @@ class _CompanyOfferCard extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+class AdminVerificationsPage extends StatefulWidget {
+  const AdminVerificationsPage({super.key});
+  @override State<AdminVerificationsPage> createState() => _AdminVerificationsPageState();
+}
+class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
+  List<dynamic> requests = [];
+  bool loading = true;
+  String? error;
+  final Set<String> busyIds = {};
+  @override void initState() { super.initState(); load(); }
+  Future<void> load() async {
+    if (mounted) setState(() { loading = true; error = null; });
+    try { final result = await api.adminCompanyVerifications(sessionToken!); if (mounted) setState(() => requests = result); }
+    catch (e) { if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', '')); }
+    finally { if (mounted) setState(() => loading = false); }
+  }
+  Future<void> openDocument(Map<String,dynamic> item) async {
+    try {
+      final bytes = await api.adminCompanyVerificationDocument(sessionToken!, item['id'].toString());
+      final doc = item['document'] is Map ? Map<String,dynamic>.from(item['document']) : <String,dynamic>{};
+      if ((doc['mimeType'] ?? '').toString().startsWith('image/')) {
+        if (!mounted) return;
+        await showDialog<void>(context: context, builder: (_) => Dialog(child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Constancia RUC', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 12), Flexible(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))), TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar'))]))));
+      } else { await Printing.layoutPdf(name: 'constancia-ruc.pdf', onLayout: (_) async => bytes); }
+    } catch(e) { toast(e.toString().replaceFirst('Exception: ','')); }
+  }
+  Future<void> review(Map<String,dynamic> item, bool approve) async {
+    final controller = TextEditingController();
+    final note = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: Text(approve ? 'Aprobar empresa' : 'Rechazar solicitud'),
+      content: TextField(controller: controller, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: approve ? 'Observación (opcional)' : 'Motivo del rechazo')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+        FilledButton(onPressed: () { if (!approve && controller.text.trim().isEmpty) { toast('Escribe el motivo del rechazo.'); return; } Navigator.pop(context, controller.text.trim()); }, child: Text(approve ? 'Aprobar' : 'Rechazar'))
+      ]));
+    if(note == null) return;
+    final id=item['id'].toString(); setState(()=>busyIds.add(id));
+    try { final result=await api.reviewCompanyVerification(sessionToken!,id,decision:approve?'approved':'rejected',note:note); toast(result['message']?.toString() ?? 'Revisión registrada.'); await load(); }
+    catch(e) { toast(e.toString().replaceFirst('Exception: ','')); }
+    finally { if(mounted) setState(()=>busyIds.remove(id)); }
+  }
+  @override Widget build(BuildContext context) {
+    if(!_isAdminAccount(sessionUser)) return const Scaffold(body: Center(child: Text('No tienes permisos de administrador.')));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Administración INKLU'), actions: [IconButton(onPressed: loading?null:load, icon: const Icon(Icons.refresh), tooltip:'Actualizar'), IconButton(onPressed: () async { await clearSavedSession(); sessionToken=null; sessionUser=null; if(context.mounted) Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const Welcome()),(_)=>false); }, icon: const Icon(Icons.logout), tooltip:'Cerrar sesión')]),
+      body: RefreshIndicator(onRefresh:load, child: ListView(padding:const EdgeInsets.all(16), children:[
+        Text('Hola, ${sessionUser?['name'] ?? 'administrador'}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
+        const SizedBox(height:6), const Text('Revisa las constancias RUC y valida las empresas que solicitan acceso.',style:TextStyle(color:muted)),
+        const SizedBox(height:18), Row(children:[const Expanded(child:Text('Solicitudes pendientes',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),Chip(label:Text('${requests.length}'))]),
+        if(loading && requests.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:CircularProgressIndicator()))
+        else if(error!=null) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(error!,style:const TextStyle(color:Colors.red)),TextButton(onPressed:load,child:const Text('Reintentar'))])))
+        else if(requests.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(20),child:Text('No hay solicitudes pendientes de revisión.')))
+        else ...requests.map((raw) {
+          final item=Map<String,dynamic>.from(raw as Map);
+          final profile=item['companyProfile'] is Map?Map<String,dynamic>.from(item['companyProfile']):<String,dynamic>{};
+          final doc=item['document'] is Map?Map<String,dynamic>.from(item['document']):<String,dynamic>{};
+          final id=item['id'].toString(); final busy=busyIds.contains(id); final size=((doc['size'] as num?)??0).toDouble();
+          return Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(item['name']?.toString()??'Empresa',style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
+            const SizedBox(height:5),Text(item['email']?.toString()??''),Text('RUC: ${item['ruc']??'No registrado'}'),
+            if((profile['sector']??'').toString().isNotEmpty) Text('Sector: ${profile['sector']}'),
+            const Divider(height:22),Text('Documento: ${doc['fileName']??'Constancia RUC'}',style:const TextStyle(fontWeight:FontWeight.w600)),
+            Text('${(size/1024/1024).toStringAsFixed(2)} MB · ${doc['mimeType']??''}',style:const TextStyle(color:muted,fontSize:12)),
+            OutlinedButton.icon(onPressed:busy?null:()=>openDocument(item),icon:const Icon(Icons.description_outlined),label:const Text('Ver constancia RUC')),
+            Row(children:[
+              Expanded(child:OutlinedButton(onPressed:busy?null:()=>review(item,false),style:OutlinedButton.styleFrom(foregroundColor:Colors.red),child:const Text('Rechazar'))),
+              const SizedBox(width:10),
+              Expanded(child:FilledButton(onPressed:busy?null:()=>review(item,true),child:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Text('Aprobar')))
+            ])
+          ])));
+        })
+      ]))
     );
   }
 }
