@@ -75,3 +75,14 @@ test('las notificaciones admiten alertas de nuevas ofertas coincidentes', () => 
   assert.ok(Notification.schema.path('userId'), 'la notificación debe pertenecer a un usuario');
   assert.ok(Notification.schema.path('readAt'), 'la notificación debe poder marcarse como leída');
 });
+
+
+test('la verificación de empresa conserva auditoría administrativa y oculta el archivo', () => {
+  const verification = User.schema.path('companyVerification').schema;
+  assert.ok(verification.path('reviewedBy'), 'debe registrar al administrador revisor');
+  assert.equal(verification.path('reviewedAt').instance, 'Date');
+  assert.equal(verification.path('document').schema.path('data').options.select, false);
+  assert.equal(verification.path('status').enumValues.includes('pending'), true);
+  assert.equal(verification.path('status').enumValues.includes('verified'), true);
+  assert.equal(verification.path('status').enumValues.includes('rejected'), true);
+});
