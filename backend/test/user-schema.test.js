@@ -78,11 +78,11 @@ test('las notificaciones admiten alertas de nuevas ofertas coincidentes', () => 
 
 
 test('la verificación de empresa conserva auditoría administrativa y oculta el archivo', () => {
-  const verification = User.schema.path('companyVerification').schema;
-  assert.ok(verification.path('reviewedBy'), 'debe registrar al administrador revisor');
-  assert.equal(verification.path('reviewedAt').instance, 'Date');
-  assert.equal(verification.path('document').schema.path('data').options.select, false);
-  assert.equal(verification.path('status').enumValues.includes('pending'), true);
-  assert.equal(verification.path('status').enumValues.includes('verified'), true);
-  assert.equal(verification.path('status').enumValues.includes('rejected'), true);
+  assert.ok(User.schema.path('companyVerification.reviewedBy'), 'debe registrar al administrador revisor');
+  assert.equal(User.schema.path('companyVerification.reviewedAt').instance, 'Date');
+  assert.equal(User.schema.path('companyVerification.document.data').options.select, false);
+  const statuses = User.schema.path('companyVerification.status').enumValues;
+  assert.ok(statuses.includes('pending'));
+  assert.ok(statuses.includes('verified'));
+  assert.ok(statuses.includes('rejected'));
 });
