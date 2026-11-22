@@ -69,8 +69,12 @@ Los componentes principales están presentes en el código. La conversación emp
 ### 3.2 Verificación de empresas
 - **Implementado en código, pendiente de pruebas:** registro del RUC, verificación de correo y carga de constancia de RUC en PDF/JPG/JPEG/PNG (máximo 5 MB), con validación de firma del archivo y almacenamiento privado asociado a la empresa.
 - [ ] Ejecutar CI y pruebas de integración del nuevo endpoint y del selector de archivos en Android.
-- [ ] Implementar acceso administrativo autorizado para revisar la constancia, aprobar/rechazar y registrar el motivo.
-- [ ] Mostrar el estado de revisión y permitir a la empresa consultar el resultado.
+- [x] Backend: endpoints administrativos protegidos por lista privada `ADMIN_EMAILS` para listar solicitudes pendientes, descargar constancias y aprobar/rechazar con motivo.
+- [x] Backend: registrar administrador revisor y fecha de revisión; limpiar esos datos cuando la empresa vuelva a presentar documentación.
+- [ ] Configurar `ADMIN_EMAILS` en Render con el correo de la persona administradora autorizada.
+- [ ] Ejecutar CI y pruebas de integración de los endpoints administrativos y validar autorización con cuentas reales de prueba.
+- [ ] Construir la interfaz del panel administrativo y conectar listado, revisión documental, aprobación/rechazo.
+- [ ] Mostrar el resultado de revisión en la aplicación de empresa y comprobarlo en Android.
 - [ ] Confirmar en pruebas que una cuenta de empresa no puede acceder a documentos de otra empresa.
 
 La verificación del correo no equivale a verificar la identidad legal de la empresa. Registrar un RUC tampoco demuestra por sí solo que la documentación haya sido revisada.
