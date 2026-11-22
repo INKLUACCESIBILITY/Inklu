@@ -63,7 +63,8 @@ Los componentes principales están presentes en el código. La conversación emp
 - [x] La responsable confirmó que los mensajes permanecen visibles después de cerrar sesión y volver a iniciar sesión.
 - [x] La responsable confirmó que una tercera cuenta no puede leer conversaciones ajenas ni enviar mensajes a ellas.
 - [x] La responsable confirmó que los mensajes se muestran en el orden correcto y que las respuestas se actualizan correctamente entre candidato y empresa.
-- **Pendiente:** probar el manejo de errores (por ejemplo, pérdida de conexión o fallo al enviar) y confirmar que la interfaz informa claramente del problema.
+- [x] La responsable confirmó que, al intentar enviar sin conexión, la aplicación muestra un aviso de error.
+- **Pendiente:** comprobar recuperación/reintento al restablecer la conexión y confirmar que no se duplican mensajes.
 
 ### 3.2 Verificación de empresas
 - **Implementado parcialmente:** estados de verificación de empresa.
