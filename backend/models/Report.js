@@ -5,8 +5,14 @@ const ReportSchema = new mongoose.Schema({
   jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
   reason: { type: String, required: true, trim: true, maxlength: 120 },
   details: { type: String, trim: true, maxlength: 1500, default: '' },
-  status: { type: String, enum: ['open', 'reviewing', 'resolved'], default: 'open' }
+  status: { type: String, enum: ['open', 'reviewing', 'resolved', 'dismissed'], default: 'open', index: true },
+  resolutionDecision: { type: String, enum: ['valid', 'not_applicable'], default: null },
+  resolutionAction: { type: String, enum: ['none', 'job_removed'], default: 'none' },
+  resolutionNote: { type: String, trim: true, maxlength: 1500, default: '' },
+  resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  resolvedAt: { type: Date, default: null }
 }, { timestamps: true });
 
 ReportSchema.index({ reporterId: 1, jobId: 1 }, { unique: true });
+ReportSchema.index({ status: 1, createdAt: -1 });
 module.exports = mongoose.model('Report', ReportSchema);
