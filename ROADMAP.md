@@ -67,11 +67,11 @@ Los componentes principales están presentes en el código. La conversación emp
 - [x] La responsable confirmó que, al restablecer la conexión, el chat vuelve a funcionar y el mensaje se envía correctamente sin duplicarse.
 
 ### 3.2 Verificación de empresas
-- **Implementado parcialmente:** registro del RUC y verificación de correo electrónico.
-- [ ] Permitir adjuntar la constancia de RUC como evidencia documental.
-- [ ] Validar el archivo adjunto (tipo, tamaño y almacenamiento seguro) y asociarlo a la empresa.
-- [ ] Implementar revisión administrativa de la constancia, con aprobación/rechazo y motivo.
-- [ ] Mostrar claramente el estado de verificación de la empresa y conservar trazabilidad de la decisión.
+- **Implementado en código, pendiente de pruebas:** registro del RUC, verificación de correo y carga de constancia de RUC en PDF/JPG/JPEG/PNG (máximo 5 MB), con validación de firma del archivo y almacenamiento privado asociado a la empresa.
+- [ ] Ejecutar CI y pruebas de integración del nuevo endpoint y del selector de archivos en Android.
+- [ ] Implementar acceso administrativo autorizado para revisar la constancia, aprobar/rechazar y registrar el motivo.
+- [ ] Mostrar el estado de revisión y permitir a la empresa consultar el resultado.
+- [ ] Confirmar en pruebas que una cuenta de empresa no puede acceder a documentos de otra empresa.
 
 La verificación del correo no equivale a verificar la identidad legal de la empresa. Registrar un RUC tampoco demuestra por sí solo que la documentación haya sido revisada.
 
