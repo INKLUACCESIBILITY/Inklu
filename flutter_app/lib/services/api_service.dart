@@ -77,6 +77,26 @@ class ApiService {
     if (response.statusCode < 200 || response.statusCode >= 300) { String message = 'No se pudo descargar el CV.'; try { final decoded = jsonDecode(utf8.decode(response.bodyBytes)); if (decoded is Map && decoded['message'] != null) message = decoded['message'].toString(); } catch (_) {} throw Exception(message); }
     return response.bodyBytes;
   }
+  Future<Map<String, dynamic>> uploadCompanyVerificationDocument(String token, String path) async {
+    final file = File(path);
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) throw Exception('El archivo seleccionado está vacío.');
+    if (bytes.length > 5 * 1024 * 1024) throw Exception('La constancia no puede superar los 5 MB.');
+    final fileName = path.split(RegExp(r'[/\\\\]')).last;
+    final extension = fileName.toLowerCase().split('.').last;
+    final mimeType = switch (extension) {
+      'pdf' => 'application/pdf',
+      'jpg' || 'jpeg' => 'image/jpeg',
+      'png' => 'image/png',
+      _ => throw Exception('Selecciona una constancia PDF, JPG o PNG.')
+    };
+    return _postAuth('/company/verification/document', token, {
+      'fileName': fileName,
+      'mimeType': mimeType,
+      'data': base64Encode(bytes),
+    });
+  }
+
   Future<Map<String, dynamic>> uploadProfilePhoto(String token, String path) async {
     final file = File(path); final bytes = await file.readAsBytes(); if (bytes.isEmpty) throw Exception('El archivo de imagen está vacío.'); if (bytes.length > 2 * 1024 * 1024) throw Exception('La foto no puede superar los 2 MB.');
     final fileName = path.split(RegExp(r'[/\\\\]')).last; final extension = fileName.toLowerCase().split('.').last;
