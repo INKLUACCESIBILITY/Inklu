@@ -114,6 +114,8 @@ class ApiService {
   Future<List<dynamic>> adminJobs(String token) async {final r=await _getMap('/admin/jobs?limit=100',token);return r['items'] is List?r['items']:const [];}
   Future<List<dynamic>> adminReports(String token) async {final r=await _getMap('/admin/reports?limit=100',token);return r['items'] is List?r['items']:const [];}
   Future<Map<String,dynamic>> adminCandidateDetail(String token,String id) async => _getMap('/admin/candidates/$id',token);
+  Future<Map<String,dynamic>> reviewAdminReport(String token,String id) => _postAuth('/admin/reports/$id/review',token,{});
+  Future<Map<String,dynamic>> resolveAdminReport(String token,String id,{required String decision,bool removeJob=false,String note=''}) => _postAuth('/admin/reports/$id/resolve',token,{'decision':decision,'removeJob':removeJob,'note':note});
   Future<List<dynamic>> adminCompanyVerifications(String token) async {
     final result = await _getMap('/admin/company-verifications', token);
     return result['requests'] is List ? result['requests'] as List<dynamic> : const [];
