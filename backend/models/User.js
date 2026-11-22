@@ -214,6 +214,8 @@ const UserSchema = new mongoose.Schema({
     status: { type: String, enum: ['unverified', 'pending', 'verified', 'rejected'], default: 'unverified' },
     verifiedAt: { type: Date, default: null },
     verificationNote: { type: String, trim: true, maxlength: 500, default: '' },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+    reviewedAt: { type: Date, default: null },
     document: {
       fileName: { type: String, trim: true, maxlength: 180 },
       mimeType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
