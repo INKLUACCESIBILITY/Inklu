@@ -67,8 +67,13 @@ Los componentes principales están presentes en el código. La conversación emp
 - [x] La responsable confirmó que, al restablecer la conexión, el chat vuelve a funcionar y el mensaje se envía correctamente sin duplicarse.
 
 ### 3.2 Verificación de empresas
-- **Implementado parcialmente:** estados de verificación de empresa.
-- **Pendiente:** definir y validar el procedimiento documental, revisión, aprobación/rechazo, trazabilidad y controles administrativos. Un estado en la base de datos no equivale a una empresa verificada.
+- **Implementado parcialmente:** registro del RUC y verificación de correo electrónico.
+- [ ] Permitir adjuntar la constancia de RUC como evidencia documental.
+- [ ] Validar el archivo adjunto (tipo, tamaño y almacenamiento seguro) y asociarlo a la empresa.
+- [ ] Implementar revisión administrativa de la constancia, con aprobación/rechazo y motivo.
+- [ ] Mostrar claramente el estado de verificación de la empresa y conservar trazabilidad de la decisión.
+
+La verificación del correo no equivale a verificar la identidad legal de la empresa. Registrar un RUC tampoco demuestra por sí solo que la documentación haya sido revisada.
 
 ### 3.3 Panel administrativo y reportes
 - **Pendiente de validación funcional:** confirmar alcance, roles, métricas, controles y reportes disponibles antes de considerarlos terminados.
