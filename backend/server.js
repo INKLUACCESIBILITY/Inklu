@@ -1974,6 +1974,15 @@ app.get('/api/admin/candidates', auth, requireAdmin, async (req, res) => {
   }
 });
 
+app.get('/api/admin/candidates/:candidateId', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.candidateId)) return res.status(400).json({ message: 'Identificador de candidato no válido.' });
+    const candidate = await User.findOne({ _id: req.params.candidateId, role: 'candidate' }).select('name email phone emailVerified country profile.education profile.university profile.academicStatus profile.experience profile.skills createdAt').lean();
+    if (!candidate) return res.status(404).json({ message: 'Candidato no encontrado.' });
+    const applications = await Application.find({ candidateId: candidate._id }).populate({ path: 'jobId', select: 'title active modality location companyId', populate: { path: 'companyId', select: 'name email' } }).sort({ createdAt: -1 }).lean();
+    return res.json({ candidate: { ...candidate, id: String(candidate._id) }, applications: applications.map(x => ({ id: String(x._id), status: x.status, createdAt: x.createdAt, updatedAt: x.updatedAt, job: x.jobId ? { title: x.jobId.title, active: x.jobId.active, modality: x.jobId.modality, location: x.jobId.location, company: x.jobId.companyId ? { name: x.jobId.companyId.name, email: x.jobId.companyId.email } : null } : null })), applicationSummary: { total: applications.length, byStatus: applications.reduce((s,x) => { const k=String(x.status||'Sin estado'); s[k]=(s[k]||0)+1; return s; }, {}) } });
+  } catch (error) { console.error('Error consultando detalle del candidato:', error); return res.status(500).json({ message: 'No se pudo consultar el detalle del candidato.' }); }
+});
 app.get('/api/admin/companies', auth, requireAdmin, async (req, res) => {
   try {
     const { page, limit, skip } = adminPagination(req);
