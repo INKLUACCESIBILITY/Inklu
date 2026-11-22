@@ -1879,6 +1879,10 @@ function requireAdmin(req, res, next) {
 
 // ===== Consola administrativa INKLU =====
 // Todos estos endpoints requieren autenticación y autorización administrativa en backend.
+function escapeAdminSearch(value) {
+  return String(value).split('').map(char => '.^$*+?()[]{}|\\'.includes(char) ? '\\' + char : char).join('');
+}
+
 function adminPagination(req) {
   const page = Math.max(1, Math.min(10000, Number.parseInt(req.query.page, 10) || 1));
   const limit = Math.max(1, Math.min(100, Number.parseInt(req.query.limit, 10) || 25));
@@ -1909,7 +1913,7 @@ app.get('/api/admin/candidates', auth, requireAdmin, async (req, res) => {
     const { page, limit, skip } = adminPagination(req);
     const search = String(req.query.search || '').trim().slice(0, 100);
     const filter = { role: 'candidate' };
-    if (search) filter.$or = [{ name: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {'), $options: 'i' } }, { email: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {'), $options: 'i' } }];
+    if (search) { const safe = escapeAdminSearch(search); filter.$or = [{ name: { $regex: safe, $options: 'i' } }, { email: { $regex: safe, $options: 'i' } }]; }
     const [items, total] = await Promise.all([
       User.find(filter).select('name email phone emailVerified country createdAt profile.education profile.university profile.academicStatus').sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
       User.countDocuments(filter)
@@ -1927,14 +1931,14 @@ app.get('/api/admin/companies', auth, requireAdmin, async (req, res) => {
     const search = String(req.query.search || '').trim().slice(0, 100);
     const filter = { role: 'company' };
     if (search) {
-      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {');
+      const safe = escapeAdminSearch(search);
       filter.$or = [{ name: { $regex: safe, $options: 'i' } }, { email: { $regex: safe, $options: 'i' } }, { ruc: { $regex: safe, $options: 'i' } }];
     }
     const [items, total] = await Promise.all([
       User.aggregate([
         { $match: filter },
         { $lookup: { from: Job.collection.name, localField: '_id', foreignField: 'companyId', as: 'companyJobs' } },
-        { $addFields: { publishedJobs: { $size: '$companyJobs' }, activeJobs: { $size: { $filter: { input: '$companyJobs', as: 'job', cond: { $eq: ['$job.active', true] } } } } } },
+        { $addFields: { publishedJobs: { $size: '$companyJobs' }, activeJobs: { $size: { $filter: { input: '$companyJobs', as: 'job', cond: { $eq: ['$$job.active', true] } } } } } },
         { $project: { name: 1, email: 1, ruc: 1, companyProfile: 1, companyVerification: { status: '$companyVerification.status', reviewedAt: '$companyVerification.reviewedAt' }, publishedJobs: 1, activeJobs: 1, createdAt: 1 } },
         { $sort: { createdAt: -1 } }, { $skip: skip }, { $limit: limit }
       ]),
