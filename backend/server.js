@@ -1801,6 +1801,8 @@ app.post('/api/company/verification/document', auth, async (req, res) => {
     req.user.companyVerification = {
       ...(req.user.companyVerification?.toObject?.() || req.user.companyVerification || {}),
       status: 'pending',
+      reviewedBy: null,
+      reviewedAt: null,
       verifiedAt: null,
       verificationNote: 'Constancia recibida. Pendiente de revisión administrativa.',
       document: {
@@ -1852,9 +1854,130 @@ app.post('/api/company/verification', auth, async (req, res) => {
   if (!req.user.companyVerification?.document?.size) return res.status(400).json({ message: 'Adjunta primero la constancia de RUC.' });
   req.user.companyVerification.status = 'pending';
   req.user.companyVerification.verifiedAt = null;
+  req.user.companyVerification.reviewedBy = null;
+  req.user.companyVerification.reviewedAt = null;
   req.user.companyVerification.verificationNote = 'Solicitud pendiente de validación administrativa.';
   await req.user.save();
   res.json({ message: 'Solicitud de verificación enviada. Está pendiente de revisión administrativa.', verification: req.user.companyVerification });
+});
+
+// La lista de administradores se configura únicamente en Render (ADMIN_EMAILS).
+// No existe registro público de cuentas administrativas.
+function requireAdmin(req, res, next) {
+  const admins = String(process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
+  if (!admins.length) return res.status(503).json({ message: 'La administración no está configurada.' });
+  if (!admins.includes(String(req.user?.email || '').trim().toLowerCase())) {
+    return res.status(403).json({ message: 'No tienes permisos de administrador.' });
+  }
+  return next();
+}
+
+app.get('/api/admin/company-verifications', auth, requireAdmin, async (req, res) => {
+  try {
+    const companies = await User.find({
+      role: 'company',
+      'companyVerification.status': 'pending',
+      'companyVerification.document.size': { $gt: 0 }
+    })
+      .select('name email ruc companyProfile companyVerification.status companyVerification.verificationNote companyVerification.document.fileName companyVerification.document.mimeType companyVerification.document.size companyVerification.document.uploadedAt createdAt')
+      .sort({ 'companyVerification.document.uploadedAt': 1 })
+      .lean();
+    return res.json({
+      requests: companies.map(company => ({
+        id: String(company._id),
+        name: company.name,
+        email: company.email,
+        ruc: company.ruc || '',
+        companyProfile: company.companyProfile || {},
+        status: company.companyVerification?.status || 'pending',
+        note: company.companyVerification?.verificationNote || '',
+        document: {
+          fileName: company.companyVerification?.document?.fileName || '',
+          mimeType: company.companyVerification?.document?.mimeType || '',
+          size: company.companyVerification?.document?.size || 0,
+          uploadedAt: company.companyVerification?.document?.uploadedAt || null
+        },
+        createdAt: company.createdAt || null
+      }))
+    });
+  } catch (error) {
+    console.error('Error listando verificaciones de empresas:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar las solicitudes.' });
+  }
+});
+
+app.get('/api/admin/company-verifications/:companyId/document', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.companyId)) {
+      return res.status(400).json({ message: 'Identificador de empresa no válido.' });
+    }
+    const company = await User.findOne({ _id: req.params.companyId, role: 'company' })
+      .select('+companyVerification.document.data');
+    const document = company?.companyVerification?.document;
+    if (!document?.data?.length) return res.status(404).json({ message: 'No hay una constancia disponible.' });
+    const safeName = String(document.fileName || 'constancia-ruc').replace(/["\\r\\n]/g, '');
+    res.set('Content-Type', document.mimeType || 'application/octet-stream');
+    res.set('Content-Length', String(document.size || document.data.length));
+    res.set('Content-Disposition', `attachment; filename="${safeName}"`);
+    res.set('Cache-Control', 'private, no-store');
+    res.set('X-Content-Type-Options', 'nosniff');
+    return res.send(document.data);
+  } catch (error) {
+    console.error('Error consultando constancia para revisión:', error);
+    return res.status(500).json({ message: 'No se pudo consultar la constancia.' });
+  }
+});
+
+app.post('/api/admin/company-verifications/:companyId/review', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.companyId)) {
+      return res.status(400).json({ message: 'Identificador de empresa no válido.' });
+    }
+    const decision = String(req.body?.decision || '').trim().toLowerCase();
+    const note = String(req.body?.note || '').trim();
+    if (!['approved', 'rejected'].includes(decision)) {
+      return res.status(400).json({ message: 'La decisión debe ser approved o rejected.' });
+    }
+    if (decision === 'rejected' && !note) {
+      return res.status(400).json({ message: 'Indica el motivo del rechazo.' });
+    }
+    if (note.length > 500) {
+      return res.status(400).json({ message: 'El motivo no puede superar los 500 caracteres.' });
+    }
+    const company = await User.findOne({
+      _id: req.params.companyId,
+      role: 'company',
+      'companyVerification.status': 'pending',
+      'companyVerification.document.size': { $gt: 0 },
+      ruc: /^\\d{11}$/
+    });
+    if (!company) return res.status(404).json({ message: 'No se encontró una solicitud pendiente válida.' });
+
+    company.companyVerification.status = decision === 'approved' ? 'verified' : 'rejected';
+    company.companyVerification.verifiedAt = decision === 'approved' ? new Date() : null;
+    company.companyVerification.verificationNote = decision === 'approved'
+      ? (note || 'Empresa verificada tras revisar la constancia de RUC.')
+      : note;
+    company.companyVerification.reviewedBy = req.user._id;
+    company.companyVerification.reviewedAt = new Date();
+    await company.save();
+
+    return res.json({
+      message: decision === 'approved' ? 'Empresa verificada correctamente.' : 'Solicitud rechazada.',
+      verification: {
+        status: company.companyVerification.status,
+        verificationNote: company.companyVerification.verificationNote,
+        verifiedAt: company.companyVerification.verifiedAt,
+        reviewedAt: company.companyVerification.reviewedAt
+      }
+    });
+  } catch (error) {
+    console.error('Error revisando verificación de empresa:', error);
+    return res.status(500).json({ message: 'No se pudo registrar la revisión.' });
+  }
 });
 
 app.post('/api/jobs/:jobId/report', auth, async (req, res) => {
