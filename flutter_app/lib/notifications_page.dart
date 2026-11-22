@@ -158,8 +158,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
     if (!mounted || selectedIds.isNotEmpty) return;
     final type = item['type']?.toString();
     final applicationId = item['relatedId']?.toString() ?? '';
-    if (type == 'application_message' && applicationId.isNotEmpty && onOpenConversation != null) {
-      await onOpenConversation!(applicationId);
+    if (type == 'application_message' && applicationId.isNotEmpty && widget.onOpenConversation != null) {
+      await widget.onOpenConversation!(applicationId);
     }
   }
 
