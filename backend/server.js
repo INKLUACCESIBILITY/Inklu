@@ -1778,18 +1778,83 @@ app.patch('/api/profile/accessibility', auth, async (req, res) => {
   res.json({ message: 'Preferencias de accesibilidad guardadas.', accessibility: req.user.profile.accessibility });
 });
 
+app.post('/api/company/verification/document', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden adjuntar su constancia de RUC.' });
+    const { fileName, mimeType, data } = req.body || {};
+    if (!fileName || !data) return res.status(400).json({ message: 'Selecciona la constancia de RUC.' });
+    const extension = String(fileName).toLowerCase().split('.').pop();
+    const formats = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
+    const expectedMime = formats[extension];
+    if (!expectedMime || (mimeType && ![expectedMime, 'application/octet-stream'].includes(String(mimeType).toLowerCase()))) {
+      return res.status(415).json({ message: 'La constancia debe ser PDF, JPG o PNG.' });
+    }
+    const buffer = Buffer.from(String(data), 'base64');
+    if (!buffer.length) return res.status(400).json({ message: 'El archivo está vacío.' });
+    if (buffer.length > 5 * 1024 * 1024) return res.status(413).json({ message: 'La constancia no puede superar los 5 MB.' });
+    const signatures = {
+      'application/pdf': buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-',
+      'image/jpeg': buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff,
+      'image/png': buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+    };
+    if (!signatures[expectedMime]) return res.status(415).json({ message: 'El contenido del archivo no coincide con su formato.' });
+    req.user.companyVerification = {
+      ...(req.user.companyVerification?.toObject?.() || req.user.companyVerification || {}),
+      status: 'pending',
+      verifiedAt: null,
+      verificationNote: 'Constancia recibida. Pendiente de revisión administrativa.',
+      document: {
+        fileName: String(fileName).trim().replace(/[\\r\\n"]/g, '').slice(0, 180),
+        mimeType: expectedMime,
+        data: buffer,
+        size: buffer.length,
+        uploadedAt: new Date()
+      }
+    };
+    await req.user.save();
+    return res.json({
+      message: 'Constancia de RUC recibida. Tu empresa está pendiente de revisión.',
+      verification: {
+        status: req.user.companyVerification.status,
+        verificationNote: req.user.companyVerification.verificationNote,
+        documentFileName: req.user.companyVerification.document.fileName,
+        documentUploadedAt: req.user.companyVerification.document.uploadedAt
+      }
+    });
+  } catch (error) {
+    console.error('Error guardando constancia de RUC:', error);
+    return res.status(500).json({ message: 'No se pudo guardar la constancia de RUC.' });
+  }
+});
+
+app.get('/api/company/verification/document', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ message: 'No tienes permiso para consultar esta constancia.' });
+    const company = await User.findById(req.user._id).select('+companyVerification.document.data');
+    const document = company?.companyVerification?.document;
+    if (!document?.data?.length) return res.status(404).json({ message: 'No hay una constancia de RUC adjunta.' });
+    const safeName = String(document.fileName || 'constancia-ruc').replace(/["\\r\\n]/g, '');
+    res.set('Content-Type', document.mimeType || 'application/octet-stream');
+    res.set('Content-Length', String(document.size || document.data.length));
+    res.set('Content-Disposition', `attachment; filename="${safeName}"`);
+    res.set('Cache-Control', 'private, no-store');
+    return res.send(document.data);
+  } catch (error) {
+    console.error('Error consultando constancia de RUC:', error);
+    return res.status(500).json({ message: 'No se pudo consultar la constancia de RUC.' });
+  }
+});
+
 app.post('/api/company/verification', auth, async (req, res) => {
   if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden solicitar verificación.' });
   const ruc = String(req.user.ruc || '').trim();
-  if (!/^\d{11}$/.test(ruc)) return res.status(400).json({ message: 'La empresa necesita un RUC de 11 dígitos para solicitar verificación.' });
-  const autoVerify = String(process.env.AUTO_VERIFY_COMPANIES || '').toLowerCase() === 'true';
-  req.user.companyVerification = {
-    status: autoVerify ? 'verified' : 'pending',
-    verifiedAt: autoVerify ? new Date() : null,
-    verificationNote: autoVerify ? 'Verificación básica automática: RUC y datos de empresa presentes.' : 'Solicitud pendiente de validación administrativa.'
-  };
+  if (!/^\\d{11}$/.test(ruc)) return res.status(400).json({ message: 'La empresa necesita un RUC de 11 dígitos para solicitar verificación.' });
+  if (!req.user.companyVerification?.document?.size) return res.status(400).json({ message: 'Adjunta primero la constancia de RUC.' });
+  req.user.companyVerification.status = 'pending';
+  req.user.companyVerification.verifiedAt = null;
+  req.user.companyVerification.verificationNote = 'Solicitud pendiente de validación administrativa.';
   await req.user.save();
-  res.json({ message: autoVerify ? 'Empresa verificada.' : 'Solicitud de verificación enviada.', verification: req.user.companyVerification });
+  res.json({ message: 'Solicitud de verificación enviada. Está pendiente de revisión administrativa.', verification: req.user.companyVerification });
 });
 
 app.post('/api/jobs/:jobId/report', auth, async (req, res) => {
