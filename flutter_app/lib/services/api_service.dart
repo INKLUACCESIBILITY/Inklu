@@ -108,6 +108,12 @@ class ApiService {
     if (response.statusCode == 404) return null; if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('No se pudo cargar la foto de perfil.');
     final contentType = response.headers['content-type'] ?? ''; if (!contentType.startsWith('image/')) throw Exception('El servidor devolvió un archivo que no es una imagen.'); return response.bodyBytes;
   }
+  Future<Map<String,dynamic>> adminDashboard(String token) async => _getMap('/admin/dashboard',token);
+  Future<List<dynamic>> adminCandidates(String token) async {final r=await _getMap('/admin/candidates?limit=100',token);return r['items'] is List?r['items']:const [];}
+  Future<List<dynamic>> adminCompanies(String token) async {final r=await _getMap('/admin/companies?limit=100',token);return r['items'] is List?r['items']:const [];}
+  Future<List<dynamic>> adminJobs(String token) async {final r=await _getMap('/admin/jobs?limit=100',token);return r['items'] is List?r['items']:const [];}
+  Future<List<dynamic>> adminReports(String token) async {final r=await _getMap('/admin/reports?limit=100',token);return r['items'] is List?r['items']:const [];}
+  Future<Map<String,dynamic>> adminCandidateDetail(String token,String id) async => _getMap('/admin/candidates/$id',token);
   Future<List<dynamic>> adminCompanyVerifications(String token) async {
     final result = await _getMap('/admin/company-verifications', token);
     return result['requests'] is List ? result['requests'] as List<dynamic> : const [];
