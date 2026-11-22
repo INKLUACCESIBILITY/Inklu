@@ -1,3 +1,4 @@
+// ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -3813,7 +3814,7 @@ class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
   List<dynamic> candidates=[], companies=[], jobs=[], reports=[], verifications=[];
   @override void initState(){super.initState();load();}
   Future<void> load() async {
-    setState(()=>{loading=true,error=null});
+    setState(() { loading = true; error = null; });
     try { final t=sessionToken!; final r=await Future.wait([api.adminDashboard(t),api.adminCandidates(t),api.adminCompanies(t),api.adminJobs(t),api.adminReports(t),api.adminCompanyVerifications(t)]);
       if(!mounted)return; setState((){stats=r[0] as Map<String,dynamic>; candidates=r[1] as List; companies=r[2] as List; jobs=r[3] as List; reports=r[4] as List; verifications=r[5] as List;});
     } catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));} finally{if(mounted)setState(()=>loading=false);}
