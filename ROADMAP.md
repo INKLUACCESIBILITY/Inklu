@@ -60,7 +60,9 @@ Los componentes principales están presentes en el código. La conversación emp
 ### 3.1 Comunicación empresa–candidato
 - [x] La responsable confirmó que empresa y candidato ya pueden comunicarse mediante el chat.
 - [x] La notificación de mensaje permite acceder a la conversación correspondiente.
-- **Pendiente:** verificar persistencia al cerrar y volver a abrir sesión, autorización negativa con una tercera cuenta, actualización/orden de mensajes y manejo de errores.
+- [x] La responsable confirmó que los mensajes permanecen visibles después de cerrar sesión y volver a iniciar sesión.
+- [x] La responsable confirmó que una tercera cuenta no puede leer conversaciones ajenas ni enviar mensajes a ellas.
+- **Pendiente:** verificar actualización/orden cronológico de mensajes y manejo de errores.
 
 ### 3.2 Verificación de empresas
 - **Implementado parcialmente:** estados de verificación de empresa.
