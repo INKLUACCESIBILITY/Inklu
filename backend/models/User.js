@@ -210,7 +210,18 @@ const UserSchema = new mongoose.Schema({
   country: { type: String, default: 'PE' },
   ruc: { type: String, trim: true },
   companyProfile: { type: CompanyProfileSchema, default: () => ({}) },
-  companyVerification: { status: { type: String, enum: ['unverified', 'pending', 'verified'], default: 'unverified' }, verifiedAt: { type: Date, default: null }, verificationNote: { type: String, trim: true, maxlength: 500, default: '' } },
+  companyVerification: {
+    status: { type: String, enum: ['unverified', 'pending', 'verified', 'rejected'], default: 'unverified' },
+    verifiedAt: { type: Date, default: null },
+    verificationNote: { type: String, trim: true, maxlength: 500, default: '' },
+    document: {
+      fileName: { type: String, trim: true, maxlength: 180 },
+      mimeType: { type: String, enum: ['application/pdf', 'image/jpeg', 'image/png'] },
+      data: { type: Buffer, select: false },
+      size: { type: Number, min: 1, max: 5 * 1024 * 1024 },
+      uploadedAt: { type: Date }
+    }
+  },
   conadisNumber: { type: String, trim: true, default: null },
   accreditationType: { type: String, trim: true, default: 'Carné CONADIS' },
   profile: { type: CandidateProfileSchema, default: () => ({}) },
