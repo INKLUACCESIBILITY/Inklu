@@ -55,7 +55,7 @@ dynamic _firstNonEmptyLabelValue(List<dynamic> values) {
 String _skillLabel(dynamic raw) => _readableLabel(raw, _legacySkillLabels);
 
 final api=ApiService(); String? sessionToken; Map<String,dynamic>? sessionUser;
-const Set<String> _adminEmails = {'18100102@ue.edu.pe','isabellam.montoya.im@gmail.com'};
+const Set<String> _adminEmails = {'dimedinade2808@gmail.com'};
 bool _isAdminAccount(Map<String, dynamic>? user) => _adminEmails.contains(user?['email']?.toString().trim().toLowerCase());
 StreamSubscription<String>? _fcmTokenSubscription;
 
