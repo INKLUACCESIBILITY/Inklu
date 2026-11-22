@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const ReportSchema = new mongoose.Schema({
   reporterId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   jobId: { type: mongoose.Schema.Types.ObjectId, ref: 'Job', required: true },
-  reason: { type: String, required: true, trim: true, maxlength: 120 },
+  reason: { type: String, required: true, trim: true, maxlength: 120, enum: ['Información falsa', 'Empresa sospechosa o posible fraude', 'Discriminación', 'Accesibilidad indicada no disponible', 'Requisitos discriminatorios', 'Salario o beneficios engañosos', 'Oferta duplicada', 'Contenido inapropiado', 'Otro'] },
   details: { type: String, trim: true, maxlength: 1500, default: '' },
   status: { type: String, enum: ['open', 'reviewing', 'resolved', 'dismissed'], default: 'open', index: true },
   resolutionDecision: { type: String, enum: ['valid', 'not_applicable'], default: null },
