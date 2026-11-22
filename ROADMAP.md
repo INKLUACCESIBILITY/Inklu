@@ -64,7 +64,7 @@ Los componentes principales están presentes en el código. La conversación emp
 - [x] La responsable confirmó que una tercera cuenta no puede leer conversaciones ajenas ni enviar mensajes a ellas.
 - [x] La responsable confirmó que los mensajes se muestran en el orden correcto y que las respuestas se actualizan correctamente entre candidato y empresa.
 - [x] La responsable confirmó que, al intentar enviar sin conexión, la aplicación muestra un aviso de error.
-- **Pendiente:** comprobar recuperación/reintento al restablecer la conexión y confirmar que no se duplican mensajes.
+- [x] La responsable confirmó que, al restablecer la conexión, el chat vuelve a funcionar y el mensaje se envía correctamente sin duplicarse.
 
 ### 3.2 Verificación de empresas
 - **Implementado parcialmente:** estados de verificación de empresa.
