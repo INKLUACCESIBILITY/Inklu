@@ -3808,77 +3808,38 @@ class AdminVerificationsPage extends StatefulWidget {
   @override State<AdminVerificationsPage> createState() => _AdminVerificationsPageState();
 }
 class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
-  List<dynamic> requests = [];
-  bool loading = true;
-  String? error;
-  final Set<String> busyIds = {};
-  @override void initState() { super.initState(); load(); }
+  int tab=0; bool loading=true; String? error;
+  Map<String,dynamic> stats={};
+  List<dynamic> candidates=[], companies=[], jobs=[], reports=[], verifications=[];
+  @override void initState(){super.initState();load();}
   Future<void> load() async {
-    if (mounted) setState(() { loading = true; error = null; });
-    try { final result = await api.adminCompanyVerifications(sessionToken!); if (mounted) setState(() => requests = result); }
-    catch (e) { if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', '')); }
-    finally { if (mounted) setState(() => loading = false); }
+    setState(()=>{loading=true,error=null});
+    try { final t=sessionToken!; final r=await Future.wait([api.adminDashboard(t),api.adminCandidates(t),api.adminCompanies(t),api.adminJobs(t),api.adminReports(t),api.adminCompanyVerifications(t)]);
+      if(!mounted)return; setState((){stats=r[0] as Map<String,dynamic>; candidates=r[1] as List; companies=r[2] as List; jobs=r[3] as List; reports=r[4] as List; verifications=r[5] as List;});
+    } catch(e){if(mounted)setState(()=>error=e.toString().replaceFirst('Exception: ',''));} finally{if(mounted)setState(()=>loading=false);}
   }
-  Future<void> openDocument(Map<String,dynamic> item) async {
-    try {
-      final bytes = await api.adminCompanyVerificationDocument(sessionToken!, item['id'].toString());
-      final doc = item['document'] is Map ? Map<String,dynamic>.from(item['document']) : <String,dynamic>{};
-      if ((doc['mimeType'] ?? '').toString().startsWith('image/')) {
-        if (!mounted) return;
-        await showDialog<void>(context: context, builder: (_) => Dialog(child: Padding(padding: const EdgeInsets.all(12), child: Column(mainAxisSize: MainAxisSize.min, children: [const Text('Constancia RUC', style: TextStyle(fontWeight: FontWeight.bold)), const SizedBox(height: 12), Flexible(child: InteractiveViewer(child: Image.memory(bytes, fit: BoxFit.contain))), TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cerrar'))]))));
-      } else { await Printing.layoutPdf(name: 'constancia-ruc.pdf', onLayout: (_) async => bytes); }
-    } catch(e) { toast(e.toString().replaceFirst('Exception: ','')); }
-  }
-  Future<void> review(Map<String,dynamic> item, bool approve) async {
-    final controller = TextEditingController();
-    final note = await showDialog<String>(context: context, builder: (context) => AlertDialog(
-      title: Text(approve ? 'Aprobar empresa' : 'Rechazar solicitud'),
-      content: TextField(controller: controller, maxLength: 500, maxLines: 3, decoration: InputDecoration(labelText: approve ? 'Observación (opcional)' : 'Motivo del rechazo')),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-        FilledButton(onPressed: () { if (!approve && controller.text.trim().isEmpty) { toast('Escribe el motivo del rechazo.'); return; } Navigator.pop(context, controller.text.trim()); }, child: Text(approve ? 'Aprobar' : 'Rechazar'))
-      ]));
-    if(note == null) return;
-    final id=item['id'].toString(); setState(()=>busyIds.add(id));
-    try { final result=await api.reviewCompanyVerification(sessionToken!,id,decision:approve?'approved':'rejected',note:note); toast(result['message']?.toString() ?? 'Revisión registrada.'); await load(); }
-    catch(e) { toast(e.toString().replaceFirst('Exception: ','')); }
-    finally { if(mounted) setState(()=>busyIds.remove(id)); }
-  }
-  @override Widget build(BuildContext context) {
-    if(!_isAdminAccount(sessionUser)) return const Scaffold(body: Center(child: Text('No tienes permisos de administrador.')));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Administración INKLU'), actions: [IconButton(onPressed: loading?null:load, icon: const Icon(Icons.refresh), tooltip:'Actualizar'), IconButton(onPressed: () async { await clearSavedSession(); sessionToken=null; sessionUser=null; if(context.mounted) Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const Welcome()),(_)=>false); }, icon: const Icon(Icons.logout), tooltip:'Cerrar sesión')]),
-      body: RefreshIndicator(onRefresh:load, child: ListView(padding:const EdgeInsets.all(16), children:[
-        Text('Hola, ${sessionUser?['name'] ?? 'administrador'}',style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
-        const SizedBox(height:6), const Text('Revisa las constancias RUC y valida las empresas que solicitan acceso.',style:TextStyle(color:muted)),
-        const SizedBox(height:18), Row(children:[const Expanded(child:Text('Solicitudes pendientes',style:TextStyle(fontSize:18,fontWeight:FontWeight.w800))),Chip(label:Text('${requests.length}'))]),
-        if(loading && requests.isEmpty) const Padding(padding:EdgeInsets.all(30),child:Center(child:CircularProgressIndicator()))
-        else if(error!=null) Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(children:[Text(error!,style:const TextStyle(color:Colors.red)),TextButton(onPressed:load,child:const Text('Reintentar'))])))
-        else if(requests.isEmpty) const Card(child:Padding(padding:EdgeInsets.all(20),child:Text('No hay solicitudes pendientes de revisión.')))
-        else ...requests.map((raw) {
-          final item=Map<String,dynamic>.from(raw as Map);
-          final profile=item['companyProfile'] is Map?Map<String,dynamic>.from(item['companyProfile']):<String,dynamic>{};
-          final doc=item['document'] is Map?Map<String,dynamic>.from(item['document']):<String,dynamic>{};
-          final id=item['id'].toString(); final busy=busyIds.contains(id); final size=((doc['size'] as num?)??0).toDouble();
-          return Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text(item['name']?.toString()??'Empresa',style:const TextStyle(fontSize:17,fontWeight:FontWeight.w800)),
-            const SizedBox(height:5),Text(item['email']?.toString()??''),Text('RUC: ${item['ruc']??'No registrado'}'),
-            if((profile['sector']??'').toString().isNotEmpty) Text('Sector: ${profile['sector']}'),
-            const Divider(height:22),Text('Documento: ${doc['fileName']??'Constancia RUC'}',style:const TextStyle(fontWeight:FontWeight.w600)),
-            Text('${(size/1024/1024).toStringAsFixed(2)} MB · ${doc['mimeType']??''}',style:const TextStyle(color:muted,fontSize:12)),
-            OutlinedButton.icon(onPressed:busy?null:()=>openDocument(item),icon:const Icon(Icons.description_outlined),label:const Text('Ver constancia RUC')),
-            Row(children:[
-              Expanded(child:OutlinedButton(onPressed:busy?null:()=>review(item,false),style:OutlinedButton.styleFrom(foregroundColor:Colors.red),child:const Text('Rechazar'))),
-              const SizedBox(width:10),
-              Expanded(child:FilledButton(onPressed:busy?null:()=>review(item,true),child:busy?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)):const Text('Aprobar')))
-            ])
-          ])));
-        })
-      ]))
+  String v(dynamic x,[String fallback='—'])=>x==null||x.toString().trim().isEmpty?fallback:x.toString();
+  Widget metric(String label,dynamic value,IconData icon)=>Card(child:ListTile(leading:Icon(icon,color:primary,size:30),title:Text(label),trailing:Text(v(value,'0'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800))));
+  Widget companyTile(Map<String,dynamic> x)=>Card(child:ExpansionTile(leading:const Icon(Icons.business),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[ListTile(title:Text('RUC: '+v(x['ruc'])),subtitle:Text('Verificación: '+v(x['companyVerification'] is Map?x['companyVerification']['status']:null))),ListTile(title:Text('Convocatorias: '+v(x['publishedJobs'],'0')),subtitle:Text('Activas: '+v(x['activeJobs'],'0'))),ListTile(title:Text('Sector: '+v(x['companyProfile'] is Map?x['companyProfile']['sector']:null)))]));
+  Widget candidateTile(Map<String,dynamic> x)=>Card(child:ExpansionTile(leading:const Icon(Icons.person),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[ListTile(title:Text('Teléfono: '+v(x['phone'])),subtitle:Text('Universidad: '+v(x['university']))),Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:()=>candidateDetail(x),icon:const Icon(Icons.assignment),label:const Text('Ver postulaciones y estados')))]));
+  Future<void> candidateDetail(Map<String,dynamic> x) async {try{final id=v(x['_id'],v(x['id'],''));final d=await api.adminCandidateDetail(sessionToken!,id);if(!mounted)return;final apps=d['applications'] is List?d['applications'] as List:[];showDialog(context:context,builder:(c)=>AlertDialog(title:Text(v(d['candidate'] is Map?d['candidate']['name']:x['name'])),content:SizedBox(width:double.maxFinite,child:apps.isEmpty?const Text('Este candidato aún no tiene postulaciones.'):ListView(shrinkWrap:true,children:apps.map((raw){final z=Map<String,dynamic>.from(raw as Map);final job=z['job'] is Map?z['job']:{};final comp=job['company'] is Map?job['company']['name']:'Empresa';return ListTile(title:Text(v(job['title'],'Convocatoria')),subtitle:Text(v(comp)+' · '+v(z['status'])),trailing:Text(z['createdAt']==null?'':z['createdAt'].toString().substring(0,10)));}).toList())),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cerrar'))]));}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}}
+  Widget jobTile(Map<String,dynamic> x){final comp=x['companyId'] is Map?x['companyId']['name']:'Empresa';return Card(child:ListTile(leading:const Icon(Icons.work_outline),title:Text(v(x['title'])),subtitle:Text(v(comp)+' · '+(x['active']==true?'Activa':'Inactiva')+' · '+v(x['location']))));}
+  Widget reportTile(Map<String,dynamic> x){final reporter=x['reporterId'] is Map?x['reporterId']['name']:'Usuario';final job=x['jobId'] is Map?x['jobId']['title']:'Publicación';return Card(child:ListTile(leading:const Icon(Icons.flag_outlined),title:Text(v(x['reason'],'Denuncia')),subtitle:Text(v(reporter)+' · '+v(job)+' · '+v(x['status']))));}
+  @override Widget build(BuildContext context){if(!_isAdminAccount(sessionUser))return const Scaffold(body:Center(child:Text('No tienes permisos de administrador.')));
+    final titles=['Resumen','Candidatos','Empresas','Ofertas','Denuncias'];
+    final pages=<Widget>[
+      Column(children:[metric('Candidatos',stats['candidates'],Icons.people),metric('Empresas',stats['companies'],Icons.business),metric('Total usuarios',((stats['candidates'] as num? ?? 0)+(stats['companies'] as num? ?? 0)),Icons.groups),metric('Convocatorias',stats['jobs'],Icons.work),metric('Convocatorias activas',stats['activeJobs'],Icons.check_circle),metric('Verificaciones pendientes',stats['pendingVerifications'],Icons.verified),metric('Denuncias pendientes',stats['reports'] is Map?stats['reports']['pending']:0,Icons.flag),const SizedBox(height:12),const Text('Verificaciones RUC pendientes',style:TextStyle(fontWeight:FontWeight.bold)),if(verifications.isEmpty)const Text('No hay solicitudes pendientes.') else ...verifications.map((x)=>ListTile(title:Text(v(x['name'])),subtitle:Text('RUC: '+v(x['ruc']))))]),
+      Column(children:candidates.map((x)=>candidateTile(Map<String,dynamic>.from(x as Map))).toList()),
+      Column(children:companies.map((x)=>companyTile(Map<String,dynamic>.from(x as Map))).toList()),
+      Column(children:jobs.map((x)=>jobTile(Map<String,dynamic>.from(x as Map))).toList()),
+      Column(children:reports.map((x)=>reportTile(Map<String,dynamic>.from(x as Map))).toList()),
+    ];
+    return Scaffold(appBar:AppBar(title:Text('Administración INKLU · '+titles[tab]),actions:[IconButton(onPressed:loading?null:load,icon:const Icon(Icons.refresh),tooltip:'Actualizar'),IconButton(onPressed:()async{await clearSavedSession();sessionToken=null;sessionUser=null;if(context.mounted)Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const Welcome()),(_)=>false);},icon:const Icon(Icons.logout),tooltip:'Cerrar sesión')]),
+      body:RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[Text('Hola, '+v(sessionUser?['name'],'Administradora INKLU'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),const Text('Panel conectado a la información de INKLU.'),if(loading)const LinearProgressIndicator(),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:12),pages[tab]])),
+      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const[NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'Resumen'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Candidatos'),NavigationDestination(icon:Icon(Icons.business_outlined),label:'Empresas'),NavigationDestination(icon:Icon(Icons.work_outline),label:'Ofertas'),NavigationDestination(icon:Icon(Icons.flag_outlined),label:'Denuncias')])
     );
   }
 }
-
 class CompanyHome extends StatefulWidget{const CompanyHome({super.key});@override State<CompanyHome> createState()=>_CompanyHomeState();}
 class _CompanyHomeState extends State<CompanyHome> {
   int tab = 0;
