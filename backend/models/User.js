@@ -206,7 +206,7 @@ const UserSchema = new mongoose.Schema({
   passwordResetTokenHash: { type: String, select: false },
   passwordResetExpires: { type: Date, select: false },
   passwordResetRequestedAt: { type: Date, select: false },
-  role: { type: String, enum: ['candidate', 'company'], required: true },
+  role: { type: String, enum: ['candidate', 'company', 'admin'], required: true },
   country: { type: String, default: 'PE' },
   ruc: { type: String, trim: true },
   companyProfile: { type: CompanyProfileSchema, default: () => ({}) },
