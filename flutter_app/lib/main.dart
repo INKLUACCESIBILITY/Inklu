@@ -3841,7 +3841,20 @@ class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
   }
   Widget candidateTile(Map<String,dynamic> x)=>Card(child:ExpansionTile(leading:const Icon(Icons.person),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[ListTile(title:Text('Teléfono: '+v(x['phone'])),subtitle:Text('Universidad: '+v(x['university']))),Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:()=>candidateDetail(x),icon:const Icon(Icons.assignment),label:const Text('Ver postulaciones y estados')))]));
   Future<void> candidateDetail(Map<String,dynamic> x) async {try{final id=v(x['_id'],v(x['id'],''));final d=await api.adminCandidateDetail(sessionToken!,id);if(!mounted)return;final apps=d['applications'] is List?d['applications'] as List:[];showDialog(context:context,builder:(c)=>AlertDialog(title:Text(v(d['candidate'] is Map?d['candidate']['name']:x['name'])),content:SizedBox(width:double.maxFinite,child:apps.isEmpty?const Text('Este candidato aún no tiene postulaciones.'):ListView(shrinkWrap:true,children:apps.map((raw){final z=Map<String,dynamic>.from(raw as Map);final job=z['job'] is Map?z['job']:{};final comp=job['company'] is Map?job['company']['name']:'Empresa';return ListTile(title:Text(v(job['title'],'Convocatoria')),subtitle:Text(v(comp)+' · '+v(z['status'])),trailing:Text(z['createdAt']==null?'':z['createdAt'].toString().substring(0,10)));}).toList())),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cerrar'))]));}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}}
-  Widget jobTile(Map<String,dynamic> x){final comp=x['companyId'] is Map?x['companyId']['name']:'Empresa';return Card(child:ListTile(leading:const Icon(Icons.work_outline),title:Text(v(x['title'])),subtitle:Text(v(comp)+' · '+(x['active']==true?'Activa':'Inactiva')+' · '+v(x['location']))));}
+  Widget jobTile(Map<String,dynamic> x){
+    final comp=x['companyId'] is Map?x['companyId']['name']:'Empresa';
+    final id=v(x['_id'],v(x['id'],'')); final active=x['active']==true;
+    return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[const Icon(Icons.work_outline),const SizedBox(width:10),Expanded(child:Text(v(x['title']),style:const TextStyle(fontWeight:FontWeight.w700))),PopupMenuButton<String>(tooltip:'Cambiar estado',onSelected:(value)=>changeJobStatus(id,value=='active'),itemBuilder:(_)=>const [PopupMenuItem(value:'active',child:Text('Marcar como activa')),PopupMenuItem(value:'inactive',child:Text('Marcar como inactiva'))],child:Chip(label:Text(active?'Activa':'Inactiva'),avatar:Icon(active?Icons.check_circle:Icons.pause_circle_outline,size:18)))]),
+      Text(v(comp)+' · '+v(x['location'])),
+      Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()=>confirmDeleteJob(id,v(x['title'])),icon:const Icon(Icons.delete_outline,color:Colors.red),label:const Text('Eliminar oferta',style:TextStyle(color:Colors.red))))
+    ])));
+  }
+  Future<void> changeJobStatus(String id,bool active) async {try{await api.setAdminJobStatus(sessionToken!,id,active);toast(active?'Oferta activada.':'Oferta desactivada.');await load();}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}}
+  Future<void> confirmDeleteJob(String id,String title) async {
+    final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Eliminar convocatoria'),content:Text('¿Eliminar permanentemente "$title"? Esta acción no se puede deshacer y puede afectar el historial de postulaciones y denuncias asociado.'),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(style:FilledButton.styleFrom(backgroundColor:Colors.red),onPressed:()=>Navigator.pop(c,true),child:const Text('Eliminar definitivamente'))]));
+    if(ok!=true)return; try{await api.deleteAdminJob(sessionToken!,id);toast('Oferta eliminada.');await load();}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}
+  }
   Widget reportTile(Map<String,dynamic> x){
     final reporter=x['reporterId'] is Map?x['reporterId']['name']:'Usuario';
     final job=x['jobId'] is Map?x['jobId']['title']:'Publicación';
