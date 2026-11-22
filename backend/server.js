@@ -2026,6 +2026,26 @@ app.get('/api/admin/jobs', auth, requireAdmin, async (req, res) => {
   }
 });
 
+app.patch('/api/admin/jobs/:jobId/status', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.jobId)) return res.status(400).json({ message: 'Identificador de oferta no válido.' });
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ message: 'El estado active debe ser verdadero o falso.' });
+    const job = await Job.findById(req.params.jobId);
+    if (!job) return res.status(404).json({ message: 'Oferta no encontrada.' });
+    job.active = req.body.active; await job.save();
+    return res.json({ message: 'Estado de la oferta actualizado.', job: { id: String(job._id), active: job.active } });
+  } catch (error) { console.error('Error actualizando estado de oferta:', error); return res.status(500).json({ message: 'No se pudo actualizar la oferta.' }); }
+});
+
+app.delete('/api/admin/jobs/:jobId', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.jobId)) return res.status(400).json({ message: 'Identificador de oferta no válido.' });
+    const job = await Job.findById(req.params.jobId);
+    if (!job) return res.status(404).json({ message: 'Oferta no encontrada.' });
+    await Job.deleteOne({ _id: job._id });
+    return res.json({ message: 'Oferta eliminada permanentemente.', id: String(job._id) });
+  } catch (error) { console.error('Error eliminando oferta:', error); return res.status(500).json({ message: 'No se pudo eliminar la oferta.' }); }
+});
 app.get('/api/admin/reports', auth, requireAdmin, async (req, res) => {
   try {
     const { page, limit, skip } = adminPagination(req);
