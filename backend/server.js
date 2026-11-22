@@ -474,6 +474,51 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
   } catch (e) { console.error(e); return res.status(500).json({ message: 'No se pudo iniciar sesión.' }); }
 });
 
+// Alta privada de la cuenta administradora. No forma parte del registro público de la app.
+app.post('/api/admin/bootstrap', authRateLimit, async (req, res) => {
+  try {
+    const configuredAdmins = String(process.env.ADMIN_EMAILS || '')
+      .split(',').map(value => value.trim().toLowerCase()).filter(Boolean);
+    const configuredToken = String(process.env.ADMIN_BOOTSTRAP_TOKEN || '');
+    const suppliedToken = String(req.headers['x-admin-bootstrap-token'] || '');
+    if (!configuredAdmins.length || configuredToken.length < 32) {
+      return res.status(503).json({ message: 'La configuración privada de administración está incompleta.' });
+    }
+    const expected = Buffer.from(configuredToken);
+    const supplied = Buffer.from(suppliedToken);
+    if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+      return res.status(403).json({ message: 'No autorizado.' });
+    }
+    const name = String(req.body?.name || '').trim().slice(0, 100);
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: 'Completa nombre, correo y contraseña.' });
+    }
+    if (!configuredAdmins.includes(email)) {
+      return res.status(403).json({ message: 'Este correo no está autorizado para administración.' });
+    }
+    if (password.length < 12) {
+      return res.status(400).json({ message: 'La contraseña administrativa debe tener al menos 12 caracteres.' });
+    }
+    if (await User.exists({ email })) {
+      return res.status(409).json({ message: 'Este correo ya tiene una cuenta. No se modificó ninguna cuenta existente.' });
+    }
+    const passwordHash = await bcrypt.hash(password, 12);
+    const admin = await User.create({
+      name, email, passwordHash, role: 'admin', country: 'PE', emailVerified: true
+    });
+    return res.status(201).json({
+      message: 'Cuenta administradora creada. Ya puedes iniciar sesión en INKLU.',
+      user: { id: admin._id, name: admin.name, email: admin.email, role: admin.role }
+    });
+  } catch (error) {
+    if (error?.code === 11000) return res.status(409).json({ message: 'Este correo ya tiene una cuenta.' });
+    console.error('Error creando cuenta administradora:', error);
+    return res.status(500).json({ message: 'No se pudo crear la cuenta administradora.' });
+  }
+});
+
 app.post('/api/auth/request-email-verification', auth, emailVerificationRateLimit, async (req, res) => {
   try {
     const user = await User.findById(req.user._id).select('+emailVerificationTokenHash +emailVerificationExpires +emailVerificationRequestedAt');
@@ -1869,7 +1914,8 @@ function requireAdmin(req, res, next) {
     .map(email => email.trim().toLowerCase())
     .filter(Boolean);
   if (!admins.length) return res.status(503).json({ message: 'La administración no está configurada.' });
-  if (!admins.includes(String(req.user?.email || '').trim().toLowerCase())) {
+  const authenticatedEmail = String(req.user?.email || '').trim().toLowerCase();
+  if (req.user?.role !== 'admin' || !admins.includes(authenticatedEmail)) {
     return res.status(403).json({ message: 'No tienes permisos de administrador.' });
   }
   return next();
