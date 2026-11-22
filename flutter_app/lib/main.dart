@@ -2703,6 +2703,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
   bool uploadingCv = false;
   bool analyzingCv = false;
   bool uploadingPhoto = false;
+  bool uploadingRucDocument = false;
   Uint8List? profilePhotoBytes;
   String? error;
 
@@ -4326,6 +4327,31 @@ class _CompanyProfilePanelState extends State<CompanyProfilePanel> {
     }
   }
 
+  Future<void> uploadRucDocument() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+      allowMultiple: false,
+      withData: false,
+    );
+    if (result == null) return;
+    final path = result.files.single.path;
+    if (path == null || path.isEmpty) {
+      toast('No se pudo leer el archivo. Selecciónalo nuevamente.');
+      return;
+    }
+    setState(() => uploadingRucDocument = true);
+    try {
+      await api.uploadCompanyVerificationDocument(widget.token, path);
+      await load();
+      toast('Constancia de RUC adjuntada. Está pendiente de revisión.');
+    } catch (e) {
+      toast(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => uploadingRucDocument = false);
+    }
+  }
+
   String showValue(dynamic value) {
     final text = value?.toString().trim() ?? '';
     return text.isEmpty ? 'Pendiente de completar' : text;
@@ -4576,6 +4602,35 @@ class _CompanyProfilePanelState extends State<CompanyProfilePanel> {
         const Section('Datos registrados'),
         _ProfileValue(icon: Icons.email_outlined, label: 'Correo institucional', value: showValue(email)),
         _ProfileValue(icon: Icons.business_outlined, label: 'RUC', value: showValue(data['ruc'])),
+        const SizedBox(height: 10),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: Colors.white, border: Border.all(color: line), borderRadius: BorderRadius.circular(14)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Verificación de empresa', style: TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              Text(
+                (data['companyVerification'] is Map ? (data['companyVerification']['status']?.toString() ?? 'unverified') : 'unverified') == 'verified'
+                    ? 'Empresa verificada'
+                    : (data['companyVerification'] is Map ? (data['companyVerification']['status']?.toString() ?? '') : '') == 'pending'
+                        ? 'Constancia recibida. Pendiente de revisión administrativa.'
+                        : 'Adjunta tu constancia de RUC para solicitar la verificación.',
+                style: const TextStyle(color: muted, fontSize: 12),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: uploadingRucDocument ? null : uploadRucDocument,
+                icon: uploadingRucDocument
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.upload_file_outlined),
+                label: Text(uploadingRucDocument ? 'Adjuntando constancia...' : 'Adjuntar constancia de RUC (PDF/JPG/PNG)'),
+              ),
+            ],
+          ),
+        ),
         _ProfileValue(icon: Icons.phone_outlined, label: 'Teléfono', value: showValue(data['phone'])),
         const SizedBox(height: 12),
         const Section('Información de la empresa'),
