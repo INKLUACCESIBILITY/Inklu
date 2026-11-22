@@ -1989,6 +1989,21 @@ app.get('/api/admin/reports', auth, requireAdmin, async (req, res) => {
   }
 });
 
+app.post('/api/admin/reports/:reportId/review', auth, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.reportId)) return res.status(400).json({ message: 'Identificador de denuncia no válido.' });
+    const report = await Report.findById(req.params.reportId);
+    if (!report) return res.status(404).json({ message: 'Denuncia no encontrada.' });
+    if (['resolved', 'dismissed'].includes(report.status)) return res.status(409).json({ message: 'Esta denuncia ya fue resuelta.' });
+    report.status = 'reviewing';
+    await report.save();
+    return res.json({ message: 'Denuncia marcada en revisión.', id: String(report._id), status: report.status });
+  } catch (error) {
+    console.error('Error marcando denuncia en revisión:', error);
+    return res.status(500).json({ message: 'No se pudo actualizar la denuncia.' });
+  }
+});
+
 app.post('/api/admin/reports/:reportId/resolve', auth, requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.reportId)) return res.status(400).json({ message: 'Identificador de denuncia no válido.' });
@@ -2131,7 +2146,7 @@ app.post('/api/jobs/:jobId/report', auth, async (req, res) => {
   if (!job) return res.status(404).json({ message: 'Oferta no encontrada.' });
   const reason = String(req.body?.reason || '').trim();
   const details = String(req.body?.details || '').trim();
-  const allowedReasons = ['Información falsa','Empresa sospechosa','Discriminación','Accesibilidad indicada no disponible','Requisitos discriminatorios','Salario engañoso','Otro'];
+  const allowedReasons = ['Información falsa','Empresa sospechosa o posible fraude','Discriminación','Accesibilidad indicada no disponible','Requisitos discriminatorios','Salario o beneficios engañosos','Oferta duplicada','Contenido inapropiado','Otro'];
   if (!allowedReasons.includes(reason)) return res.status(400).json({ message: 'Selecciona un motivo válido.' });
   if (details.length > 1500) return res.status(400).json({ message: 'La descripción es demasiado larga.' });
   try {
