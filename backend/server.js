@@ -7,6 +7,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const mongoose = require('mongoose');
 const crypto = require('crypto');
+const path = require('path');
 const nodemailer = require('nodemailer');
 const User = require('./models/User');
 const Job = require('./models/Job');
@@ -90,6 +91,8 @@ app.use(cors({
   allowedHeaders: ['Content-Type','Authorization']
 }));
 app.use(express.json({ limit: '8mb' }));
+app.use(express.static(path.join(__dirname, 'public'), { index: false, dotfiles: 'deny' }));
+app.get('/admin-setup', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin-setup.html')));
 
 const authRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
