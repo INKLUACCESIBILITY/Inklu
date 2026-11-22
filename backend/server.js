@@ -1952,7 +1952,7 @@ app.post('/api/admin/company-verifications/:companyId/review', auth, requireAdmi
       role: 'company',
       'companyVerification.status': 'pending',
       'companyVerification.document.size': { $gt: 0 },
-      ruc: /^\\d{11}$/
+      ruc: /^\d{11}$/
     });
     if (!company) return res.status(404).json({ message: 'No se encontró una solicitud pendiente válida.' });
 
