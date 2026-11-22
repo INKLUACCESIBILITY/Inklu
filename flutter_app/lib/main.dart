@@ -3821,11 +3821,48 @@ class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
   }
   String v(dynamic x,[String fallback='—'])=>x==null||x.toString().trim().isEmpty?fallback:x.toString();
   Widget metric(String label,dynamic value,IconData icon)=>Card(child:ListTile(leading:Icon(icon,color:primary,size:30),title:Text(label),trailing:Text(v(value,'0'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800))));
-  Widget companyTile(Map<String,dynamic> x)=>Card(child:ExpansionTile(leading:const Icon(Icons.business),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[ListTile(title:Text('RUC: '+v(x['ruc'])),subtitle:Text('Verificación: '+v(x['companyVerification'] is Map?x['companyVerification']['status']:null))),ListTile(title:Text('Convocatorias: '+v(x['publishedJobs'],'0')),subtitle:Text('Activas: '+v(x['activeJobs'],'0'))),ListTile(title:Text('Sector: '+v(x['companyProfile'] is Map?x['companyProfile']['sector']:null)))]));
+  Widget companyTile(Map<String,dynamic> x){
+    final id=v(x['_id'],v(x['id'],''));
+    final verification=x['companyVerification'] is Map?x['companyVerification']['status']?.toString():'unverified';
+    return Card(child:ExpansionTile(leading:const Icon(Icons.business),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[
+      ListTile(title:Text('RUC: '+v(x['ruc'])),subtitle:Text('Verificación: '+v(verification))),
+      ListTile(title:Text('Convocatorias: '+v(x['publishedJobs'],'0')),subtitle:Text('Activas: '+v(x['activeJobs'],'0'))),
+      ListTile(title:Text('Sector: '+v(x['companyProfile'] is Map?x['companyProfile']['sector']:null))),
+      if(verification=='pending') Padding(padding:const EdgeInsets.all(12),child:Wrap(spacing:8,runSpacing:8,children:[
+        FilledButton.icon(onPressed:()=>reviewCompany(id,'approved'),icon:const Icon(Icons.verified),label:const Text('Aprobar RUC')),
+        OutlinedButton.icon(onPressed:()=>reviewCompany(id,'rejected'),icon:const Icon(Icons.close),label:const Text('Rechazar'))
+      ]))
+    ]));
+  }
+  Future<void> reviewCompany(String id,String decision) async {
+    final controller=TextEditingController();
+    if(decision=='rejected'){final ok=await showDialog<bool>(context:context,builder:(c)=>AlertDialog(title:const Text('Rechazar verificación'),content:TextField(controller:controller,maxLength:500,maxLines:3,decoration:const InputDecoration(labelText:'Motivo del rechazo',hintText:'Explica qué debe corregir la empresa')),actions:[TextButton(onPressed:()=>Navigator.pop(c,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(c,controller.text.trim().isNotEmpty),child:const Text('Confirmar rechazo'))]));if(ok!=true){controller.dispose();return;}}
+    try{await api.reviewCompanyVerification(sessionToken!,id,decision:decision,note:controller.text.trim());toast(decision=='approved'?'Empresa verificada.':'Verificación rechazada.');await load();}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}finally{controller.dispose();}
+  }
   Widget candidateTile(Map<String,dynamic> x)=>Card(child:ExpansionTile(leading:const Icon(Icons.person),title:Text(v(x['name'])),subtitle:Text(v(x['email'])),children:[ListTile(title:Text('Teléfono: '+v(x['phone'])),subtitle:Text('Universidad: '+v(x['university']))),Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:()=>candidateDetail(x),icon:const Icon(Icons.assignment),label:const Text('Ver postulaciones y estados')))]));
   Future<void> candidateDetail(Map<String,dynamic> x) async {try{final id=v(x['_id'],v(x['id'],''));final d=await api.adminCandidateDetail(sessionToken!,id);if(!mounted)return;final apps=d['applications'] is List?d['applications'] as List:[];showDialog(context:context,builder:(c)=>AlertDialog(title:Text(v(d['candidate'] is Map?d['candidate']['name']:x['name'])),content:SizedBox(width:double.maxFinite,child:apps.isEmpty?const Text('Este candidato aún no tiene postulaciones.'):ListView(shrinkWrap:true,children:apps.map((raw){final z=Map<String,dynamic>.from(raw as Map);final job=z['job'] is Map?z['job']:{};final comp=job['company'] is Map?job['company']['name']:'Empresa';return ListTile(title:Text(v(job['title'],'Convocatoria')),subtitle:Text(v(comp)+' · '+v(z['status'])),trailing:Text(z['createdAt']==null?'':z['createdAt'].toString().substring(0,10)));}).toList())),actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('Cerrar'))]));}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}}
   Widget jobTile(Map<String,dynamic> x){final comp=x['companyId'] is Map?x['companyId']['name']:'Empresa';return Card(child:ListTile(leading:const Icon(Icons.work_outline),title:Text(v(x['title'])),subtitle:Text(v(comp)+' · '+(x['active']==true?'Activa':'Inactiva')+' · '+v(x['location']))));}
-  Widget reportTile(Map<String,dynamic> x){final reporter=x['reporterId'] is Map?x['reporterId']['name']:'Usuario';final job=x['jobId'] is Map?x['jobId']['title']:'Publicación';return Card(child:ListTile(leading:const Icon(Icons.flag_outlined),title:Text(v(x['reason'],'Denuncia')),subtitle:Text(v(reporter)+' · '+v(job)+' · '+v(x['status']))));}
+  Widget reportTile(Map<String,dynamic> x){
+    final reporter=x['reporterId'] is Map?x['reporterId']['name']:'Usuario';
+    final job=x['jobId'] is Map?x['jobId']['title']:'Publicación';
+    final status=v(x['status']); final id=v(x['_id'],v(x['id'],''));
+    return Card(child:ExpansionTile(leading:const Icon(Icons.flag_outlined),title:Text(v(x['reason'],'Denuncia')),subtitle:Text(v(reporter)+' · '+v(job)+' · '+status),children:[
+      if(v(x['details'],'').isNotEmpty) Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:Text(v(x['details']))),
+      if(status=='open'||status=='reviewing') Padding(padding:const EdgeInsets.all(12),child:Wrap(spacing:8,runSpacing:8,children:[
+        if(status=='open') OutlinedButton.icon(onPressed:()=>reviewReport(id),icon:const Icon(Icons.visibility),label:const Text('Marcar en revisión')),
+        FilledButton.icon(onPressed:()=>resolveReport(id,removeJob:false),icon:const Icon(Icons.check_circle),label:const Text('Resolver')),
+        OutlinedButton.icon(onPressed:()=>resolveReport(id,removeJob:true),icon:const Icon(Icons.remove_circle_outline),label:const Text('Resolver y retirar oferta'))
+      ]))
+    ]));
+  }
+  Future<void> reviewReport(String id) async {try{await api.reviewAdminReport(sessionToken!,id);toast('Denuncia marcada en revisión.');await load();}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}}
+  Future<void> resolveReport(String id,{required bool removeJob}) async {
+    final note=TextEditingController();
+    final decision=await showDialog<String>(context:context,builder:(c)=>AlertDialog(title:const Text('Resolver denuncia'),content:Column(mainAxisSize:MainAxisSize.min,children:[Text(removeJob?'La oferta será desactivada. Esta acción afecta su visibilidad.':'Selecciona cómo cerrar este reporte.'),TextField(controller:note,maxLines:3,maxLength:1500,decoration:const InputDecoration(labelText:'Nota de resolución (opcional)'))]),actions:[TextButton(onPressed:()=>Navigator.pop(c,null),child:const Text('Cancelar')),TextButton(onPressed:()=>Navigator.pop(c,'not_applicable'),child:const Text('No aplica')),FilledButton(onPressed:()=>Navigator.pop(c,'valid'),child:const Text('Denuncia válida'))]));
+    if(decision==null){note.dispose();return;}
+    if(removeJob&&decision!='valid'){note.dispose();toast('Solo puedes retirar una oferta si la denuncia es válida.');return;}
+    try{await api.resolveAdminReport(sessionToken!,id,decision:decision,removeJob:removeJob,note:note.text.trim());toast('Resolución registrada.');await load();}catch(e){toast(e.toString().replaceFirst('Exception: ',''));}finally{note.dispose();}
+  }
   @override Widget build(BuildContext context){if(!_isAdminAccount(sessionUser))return const Scaffold(body:Center(child:Text('No tienes permisos de administrador.')));
     final titles=['Resumen','Candidatos','Empresas','Ofertas','Denuncias'];
     final pages=<Widget>[
