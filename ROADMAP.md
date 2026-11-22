@@ -25,11 +25,12 @@ El 21 de noviembre de 2026, la responsable del proyecto confirmó que probó los
 
 ### 2.2 Constructor de CV inteligente
 
-- [x] Carga y procesamiento de archivos PDF, DOC y DOCX.
+- [x] Carga y procesamiento de archivos PDF (formato admitido actualmente; DOC y DOCX quedan fuera del alcance por ahora).
 - [x] Extracción de texto y análisis de datos profesionales.
 - [x] Apoyo para completar el perfil y gestionar formación, experiencia, habilidades, proyectos y certificaciones.
 - [x] Edición de información del perfil y generación/descarga de CV.
-- [x] Pruebas funcionales reportadas como satisfactorias por la responsable.
+- [x] Prueba funcional adicional: se confirmó que una postulación puede completarse después de cargar el CV en PDF.
+- [x] Mantener PDF como único formato admitido en esta etapa.
 
 La extracción automática es una propuesta que debe revisar la persona candidata; no debe asumirse que los datos son correctos.
 
