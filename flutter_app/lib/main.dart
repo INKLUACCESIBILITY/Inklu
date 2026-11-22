@@ -4255,6 +4255,7 @@ class _CompanyProfilePanelState extends State<CompanyProfilePanel> {
   Map<String, dynamic>? user;
   bool loading = true;
   bool uploadingPhoto = false;
+  bool uploadingRucDocument = false;
   bool savingProfile = false;
   Uint8List? profilePhotoBytes;
   String? error;
