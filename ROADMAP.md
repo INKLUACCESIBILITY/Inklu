@@ -14,7 +14,7 @@ La responsable del proyecto comunicó el 19 de noviembre de 2026 pruebas satisfa
 
 ## Fase 2 · Experiencia inclusiva — CERRADA CON VALIDACIÓN FUNCIONAL REPORTADA
 
-El 21 de noviembre de 2026, la responsable del proyecto confirmó que probó los módulos de esta fase y que todas las pruebas realizadas finalizaron sin errores.
+El 21 de noviembre de 2026, la responsable del proyecto confirmó que probó los módulos de esta fase y que todas las pruebas realizadas finalizaron sin errores. En la validación adicional del constructor de CV, confirmó la extracción/revisión, edición, guardado y generación/descarga del CV, y comprobó que la postulación se habilita al cargar el CV en PDF.
 
 ### 2.1 Centro de accesibilidad
 
@@ -53,13 +53,14 @@ El motor actual es determinista; no debe describirse como un modelo de IA entren
 
 **Alcance del cierre:** cierre de la validación funcional comunicada por la responsable. No equivale a una auditoría de seguridad, privacidad, conformidad WCAG ni autorización para abrir un piloto externo.
 
-## Fase 3 · Ecosistema laboral — IMPLEMENTACIÓN PARCIAL
+## Fase 3 · Ecosistema laboral — EN VALIDACIÓN
 
-Hay componentes de esta fase presentes en el código, pero todavía requieren integración y validación operativa.
+Los componentes principales están presentes en el código. La conversación empresa–candidato ya fue probada manualmente por la responsable; los controles de acceso, persistencia y administración todavía requieren pruebas específicas.
 
 ### 3.1 Comunicación empresa–candidato
-- **Implementado parcialmente:** funcionalidad de chat identificada en el proyecto.
-- **Pendiente:** probar conversación real entre dos cuentas, autorización, recepción de mensajes, persistencia e indicadores de estado.
+- [x] La responsable confirmó que empresa y candidato ya pueden comunicarse mediante el chat.
+- [x] La notificación de mensaje permite acceder a la conversación correspondiente.
+- **Pendiente:** verificar persistencia al cerrar y volver a abrir sesión, autorización negativa con una tercera cuenta, actualización/orden de mensajes y manejo de errores.
 
 ### 3.2 Verificación de empresas
 - **Implementado parcialmente:** estados de verificación de empresa.
