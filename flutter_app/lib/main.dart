@@ -3650,7 +3650,8 @@ class _EmptyCompanyOffers extends StatelessWidget {
 
 class _CompanyOfferCard extends StatelessWidget {
   final Map<String, dynamic> job;
-  const _CompanyOfferCard({required this.job});
+  final Future<void> Function(String id, bool active) onToggleActive;
+  const _CompanyOfferCard({required this.job, required this.onToggleActive});
 
   void _showDetails(BuildContext context) {
     final title = (job['title'] ?? 'Oferta laboral').toString();
@@ -3796,7 +3797,16 @@ class _CompanyOfferCard extends StatelessWidget {
               Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5F5A77), fontSize: 12, height: 1.35)),
             ],
             const SizedBox(height: 8),
-            const Align(alignment: Alignment.centerRight, child: Text('Ver oferta completa  ›', style: TextStyle(color: primary, fontSize: 12, fontWeight: FontWeight.w800))),
+            Row(
+              children: [
+                Expanded(child: TextButton.icon(
+                  onPressed: () => onToggleActive((job['_id'] ?? job['id'] ?? '').toString(), !active),
+                  icon: Icon(active ? Icons.pause_circle_outline : Icons.play_circle_outline),
+                  label: Text(active ? 'Desactivar oferta' : 'Reactivar oferta'),
+                )),
+                const Text('Ver oferta completa  ›', style: TextStyle(color: primary, fontSize: 12, fontWeight: FontWeight.w800)),
+              ],
+            ),
           ]),
         ),
       ),
@@ -3966,6 +3976,31 @@ class _CompanyHomeState extends State<CompanyHome> {
     }
   }
 
+  Future<void> setOfferActive(String id, bool active) async {
+    final action = active ? 'reactivar' : 'desactivar';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(active ? '¿Reactivar oferta?' : '¿Desactivar oferta?'),
+        content: Text(active
+            ? 'La oferta volverá a mostrarse a los candidatos.'
+            : 'La oferta dejará de mostrarse a los candidatos. Las postulaciones recibidas se conservarán y podrás reactivarla después.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: Text(active ? 'Reactivar' : 'Desactivar')),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final result = await api.setCompanyJobActive(sessionToken!, id, active);
+      toast(result['message']?.toString() ?? 'Estado de la oferta actualizado.');
+      await load();
+    } catch (error) {
+      toast(error.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   @override
   Widget build(BuildContext c) => Dash(
         title: 'Hola, ${sessionUser?['name'] ?? 'empresa'}',
@@ -4100,7 +4135,7 @@ class _CompanyHomeState extends State<CompanyHome> {
                     else if (mine.isEmpty)
                       _EmptyCompanyOffers(onCreate: create)
                     else
-                      ...mine.map((job) => _CompanyOfferCard(job: Map<String, dynamic>.from(job))),
+                      ...mine.map((job) => _CompanyOfferCard(job: Map<String, dynamic>.from(job), onToggleActive: (id, active) => setOfferActive(id, active))),
                   ]
                 : tab == 2
                     ? [
