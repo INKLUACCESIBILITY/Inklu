@@ -71,6 +71,7 @@ class ApiService {
     final response = await http.get(uri, headers: _headers(token)).timeout(const Duration(seconds: 25)); return _decodeList(response);
   }
   Future<List<dynamic>> myJobs(String token) async => _getList('/company/my-jobs', token);
+  Future<Map<String, dynamic>> setCompanyJobActive(String token, String jobId, bool active) async => _patch('/company/jobs/$jobId/status', token, {'active': active});
   Future<List<dynamic>> applications(String token) async => _getList('/applications', token);
   Future<Uint8List> candidateCv(String token, String applicationId) async {
     final response = await http.get(Uri.parse('$baseUrl/applications/$applicationId/cv'), headers: _headers(token)).timeout(const Duration(seconds: 45));
