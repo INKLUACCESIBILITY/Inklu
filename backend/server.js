@@ -1413,6 +1413,22 @@ app.get('/api/jobs', auth, async (req, res) => {
 });
 app.get('/api/company/jobs', auth, async (req, res) => { const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 }); res.json(jobs); });
 app.get('/api/company/my-jobs', auth, async (req, res) => { if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden consultar sus ofertas.' }); const jobs = await Job.find({ companyId: req.user._id }).sort({ createdAt: -1 }); res.json(jobs); });
+app.patch('/api/company/jobs/:jobId/status', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden actualizar sus ofertas.' });
+    if (!mongoose.isValidObjectId(req.params.jobId)) return res.status(400).json({ message: 'Identificador de oferta no válido.' });
+    if (typeof req.body?.active !== 'boolean') return res.status(400).json({ message: 'Debes indicar si la oferta estará activa.' });
+    const job = await Job.findOne({ _id: req.params.jobId, companyId: req.user._id });
+    if (!job) return res.status(404).json({ message: 'No se encontró una oferta de tu empresa.' });
+    job.active = req.body.active;
+    await job.save();
+    return res.json({ message: job.active ? 'Oferta reactivada correctamente.' : 'Oferta desactivada correctamente.', job });
+  } catch (error) {
+    console.error('Error actualizando estado de oferta:', error);
+    return res.status(500).json({ message: 'No se pudo actualizar el estado de la oferta.' });
+  }
+});
+
 app.post('/api/company/jobs', auth, async (req, res) => {
   try {
     if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden publicar ofertas.' });
