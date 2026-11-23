@@ -3977,7 +3977,6 @@ class _CompanyHomeState extends State<CompanyHome> {
   }
 
   Future<void> setOfferActive(String id, bool active) async {
-    final action = active ? 'reactivar' : 'desactivar';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -4090,7 +4089,7 @@ class _CompanyHomeState extends State<CompanyHome> {
                 else if (mine.isEmpty)
                   _EmptyCompanyOffers(onCreate: create)
                 else ...[
-                  ...mine.take(3).map((job) => _CompanyOfferCard(job: Map<String, dynamic>.from(job))),
+                  ...mine.take(3).map((job) => _CompanyOfferCard(job: Map<String, dynamic>.from(job), onToggleActive: (id, active) => setOfferActive(id, active))),
                   if (mine.length > 3)
                     Align(
                       alignment: Alignment.centerRight,
