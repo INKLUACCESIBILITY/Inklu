@@ -4320,6 +4320,60 @@ class CompanyApplicationCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: appId.isEmpty
+                    ? null
+                    : () async {
+                        final cvInfo = candidateData['cv'] is Map
+                            ? Map<String, dynamic>.from(candidateData['cv'])
+                            : <String, dynamic>{};
+                        final fileName = (cvInfo['fileName'] ?? '').toString();
+                        if (!fileName.toLowerCase().endsWith('.pdf')) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(fileName.isEmpty
+                                  ? 'Esta persona no tiene un CV disponible.'
+                                  : 'El CV está en formato Word. Por ahora la vista previa admite archivos PDF.'),
+                            ),
+                          );
+                          return;
+                        }
+                        try {
+                          final bytes = await api.candidateCv(token, appId);
+                          if (!context.mounted) return;
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => Scaffold(
+                                appBar: AppBar(
+                                  title: Text(fileName.isEmpty ? 'Currículum' : fileName),
+                                ),
+                                body: PdfPreview(
+                                  build: (_) async => bytes,
+                                  canChangePageFormat: false,
+                                  canChangeOrientation: false,
+                                  allowPrinting: true,
+                                  allowSharing: true,
+                                ),
+                              ),
+                            ),
+                          );
+                        } catch (error) {
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(error.toString().replaceFirst('Exception: ', '')),
+                            ),
+                          );
+                        }
+                      },
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Ver CV del candidato'),
+              ),
+            ),
+            const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               key: ValueKey('$appId-$status'),
               initialValue: stages.contains(status) ? status : 'Postulado',
