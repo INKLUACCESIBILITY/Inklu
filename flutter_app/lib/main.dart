@@ -1364,6 +1364,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                       key: ValueKey('home-swipe-${_jobId(j)}'),
                       onInterested: () => apply(_jobId(j)),
                       onPass: () => skipJob(j),
+                      semanticLabel: 'Oferta: ${j['title'] ?? 'Oferta laboral'}',
                       child: JobRecommendationCard(
                         job: Map<String, dynamic>.from(j),
                         onTap: () => showOffer(c, j, apply),
@@ -1382,6 +1383,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                         key: ValueKey('home-recent-${_jobId(j)}'),
                         onInterested: () => apply(_jobId(j)),
                         onPass: () => skipJob(j),
+                        semanticLabel: 'Oferta: ${j['title'] ?? 'Oferta laboral'}',
                         child: JobCard(
                           j,
                           onTap: () => showOffer(c, j, apply),
@@ -1833,12 +1835,14 @@ class SwipeJobCard extends StatefulWidget {
   final Widget child;
   final VoidCallback onInterested;
   final VoidCallback onPass;
+  final String semanticLabel;
 
   const SwipeJobCard({
     super.key,
     required this.child,
     required this.onInterested,
     required this.onPass,
+    this.semanticLabel = 'Oferta laboral',
   });
 
   @override
@@ -1888,13 +1892,23 @@ class _SwipeJobCardState extends State<SwipeJobCard> {
     final interested = dragX >= 0;
     return Column(
       children: [
-        GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onHorizontalDragUpdate: completing ? null : (details) {
-            setState(() => dragX += details.delta.dx);
+        Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: widget.semanticLabel,
+          hint: 'Puedes deslizar a la derecha para indicar que te interesa o a la izquierda para pasar. También puedes usar las acciones accesibles.',
+          enabled: !completing,
+          customActions: <CustomSemanticsAction, VoidCallback>{
+            CustomSemanticsAction(label: 'Me interesa'): () => finishSwipe(true),
+            CustomSemanticsAction(label: 'Pasar oferta'): () => finishSwipe(false),
           },
-          onHorizontalDragEnd: completing ? null : handleDragEnd,
-          child: Transform.translate(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: completing ? null : (details) {
+              setState(() => dragX += details.delta.dx);
+            },
+            onHorizontalDragEnd: completing ? null : handleDragEnd,
+            child: Transform.translate(
             offset: Offset(dragX, 0),
             child: Transform.rotate(
               angle: dragX / 950,
@@ -1930,6 +1944,7 @@ class _SwipeJobCardState extends State<SwipeJobCard> {
                     ),
                 ],
               ),
+              ),
             ),
           ),
         ),
@@ -1938,27 +1953,33 @@ class _SwipeJobCardState extends State<SwipeJobCard> {
           child: Row(
             children: [
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: completing ? null : () => finishSwipe(false),
+                child: Tooltip(
+                  message: 'Pasar esta oferta',
+                  child: OutlinedButton.icon(
+                    onPressed: completing ? null : () => finishSwipe(false),
                   icon: const Icon(Icons.close_rounded),
                   label: const Text('Pasar'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFB83C4B),
                     side: const BorderSide(color: Color(0xFFE8C7CC)),
                     minimumSize: const Size(0, 44),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: completing ? null : () => finishSwipe(true),
+                child: Tooltip(
+                  message: 'Me interesa esta oferta',
+                  child: FilledButton.icon(
+                    onPressed: completing ? null : () => finishSwipe(true),
                   icon: const Icon(Icons.favorite_border_rounded),
                   label: const Text('Me interesa'),
                   style: FilledButton.styleFrom(
                     backgroundColor: primary,
                     foregroundColor: Colors.white,
                     minimumSize: const Size(0, 44),
+                    ),
                   ),
                 ),
               ),
