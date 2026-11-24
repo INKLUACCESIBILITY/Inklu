@@ -641,6 +641,7 @@ Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n
             ] else ...[
               Semantics(
                 button: true,
+                onTap: cv,
                 label: cvName == null
                     ? 'Seleccionar CV. Archivos PDF, DOC o DOCX.'
                     : 'CV seleccionado: $cvName. Toca para cambiarlo.',
@@ -5142,6 +5143,7 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
               width: double.infinity,
               child: Semantics(
                 button: true,
+                onTap: sending ? null : sendVerificationLink,
                 enabled: !sending,
                 label: 'Enviar enlace de verificación',
                 hint: 'Envía un correo para verificar tu cuenta de INKLU.',
@@ -5354,6 +5356,7 @@ class Btn extends StatelessWidget {
     width: double.infinity,
     child: Semantics(
       button: true,
+      onTap: on,
       label: text,
       enabled: on != null,
       child: ExcludeSemantics(
@@ -5381,6 +5384,7 @@ class Out extends StatelessWidget {
     width: double.infinity,
     child: Semantics(
       button: true,
+      onTap: on,
       label: text,
       child: ExcludeSemantics(
         child: OutlinedButton(
@@ -5402,6 +5406,7 @@ class CardRole extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
+    onTap: on,
     label: '$title. $sub',
     hint: 'Abre el registro de este tipo de cuenta',
     child: ExcludeSemantics(
