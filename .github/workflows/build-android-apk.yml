@@ -105,7 +105,7 @@ jobs:
           import re
 
           settings = Path("android/settings.gradle.kts")
-          content = settings.read_text(encoding="utf-8")
+          content = settings.read_text(encoding="utf-8").replace(chr(92) + "n", chr(10))
           start = content.find("pluginManagement")
           if start < 0:
               raise SystemExit("No se encontró pluginManagement en settings.gradle.kts")
@@ -159,7 +159,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           settings = Path("android/settings.gradle.kts")
-          settings_text = settings.read_text(encoding="utf-8")
+          settings_text = settings.read_text(encoding="utf-8").replace(chr(92) + "n", chr(10))
           plugin_line = '    id("com.google.gms.google-services") version "4.6.0" apply false'
           if "com.google.gms.google-services" not in settings_text:
               marker = "plugins {"
@@ -168,7 +168,7 @@ jobs:
               settings_text = settings_text.replace(marker, marker + "\n" + plugin_line, 1)
               settings.write_text(settings_text, encoding="utf-8")
           app_gradle = Path("android/app/build.gradle.kts")
-          app_text = app_gradle.read_text(encoding="utf-8")
+          app_text = app_gradle.read_text(encoding="utf-8").replace(chr(92) + "n", chr(10))
           app_plugin = '    id("com.google.gms.google-services")'
           if "com.google.gms.google-services" not in app_text:
               marker = "plugins {"
