@@ -1,6 +1,5 @@
 // ignore_for_file: prefer_interpolation_to_compose_strings
 import 'dart:async';
-import 'dart:ui' show CustomSemanticsAction;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:pdf/pdf.dart';
@@ -1900,10 +1899,6 @@ class _SwipeJobCardState extends State<SwipeJobCard> {
           label: widget.semanticLabel,
           hint: 'Puedes deslizar a la derecha para indicar que te interesa o a la izquierda para pasar. También puedes usar las acciones accesibles.',
           enabled: !completing,
-          customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
-            CustomSemanticsAction(label: 'Me interesa'): () => finishSwipe(true),
-            CustomSemanticsAction(label: 'Pasar oferta'): () => finishSwipe(false),
-          },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onHorizontalDragUpdate: completing ? null : (details) {
