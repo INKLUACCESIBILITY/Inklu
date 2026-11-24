@@ -3,6 +3,45 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inklu/main.dart';
 
 void main() {
+
+  testWidgets('Los controles personalizados exponen una acción táctil accesible', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    var primaryPressed = false;
+    var secondaryPressed = false;
+    var rolePressed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              Btn('Continuar prueba', () => primaryPressed = true),
+              Out('Volver prueba', () => secondaryPressed = true),
+              CardRole('Cuenta candidata', 'Buscar empleo', Icons.person, () => rolePressed = true),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final primaryNode = tester.getSemantics(find.byType(Btn));
+    final secondaryNode = tester.getSemantics(find.byType(Out));
+    final roleNode = tester.getSemantics(find.byType(CardRole));
+
+    expect(primaryNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(secondaryNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(roleNode.hasAction(SemanticsAction.tap), isTrue);
+
+    await tester.tap(find.text('Continuar prueba'));
+    await tester.tap(find.text('Volver prueba'));
+    await tester.tap(find.text('Cuenta candidata'));
+    expect(primaryPressed, isTrue);
+    expect(secondaryPressed, isTrue);
+    expect(rolePressed, isTrue);
+    semantics.dispose();
+  });
+
+
   test('el filtro Retirada reconoce el estado completo de la postulación', () {
     expect(
       applicationStatusMatchesFilter('Retirada por candidato', 'Retirada'),
