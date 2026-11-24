@@ -1899,7 +1899,7 @@ class _SwipeJobCardState extends State<SwipeJobCard> {
           label: widget.semanticLabel,
           hint: 'Puedes deslizar a la derecha para indicar que te interesa o a la izquierda para pasar. También puedes usar las acciones accesibles.',
           enabled: !completing,
-          customActions: <CustomSemanticsAction, VoidCallback>{
+          customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
             CustomSemanticsAction(label: 'Me interesa'): () => finishSwipe(true),
             CustomSemanticsAction(label: 'Pasar oferta'): () => finishSwipe(false),
           },
