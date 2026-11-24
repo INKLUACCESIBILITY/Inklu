@@ -115,12 +115,12 @@ jobs:
               body = match.group(1)
               for repo in required:
                   if repo not in body:
-                      body += "\n        " + repo
-              replacement = "repositories {" + body + "\n    }"
+                      body += chr(10) + "        " + repo
+              replacement = "repositories {" + body + chr(10) + "    }"
               content = content[:start] + content[start:].replace(match.group(0), replacement, 1)
           else:
               marker = "pluginManagement {"
-              block = marker + "\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }"
+              block = marker + chr(10) + "    repositories {" + chr(10) + "        google()" + chr(10) + "        mavenCentral()" + chr(10) + "        gradlePluginPortal()" + chr(10) + "    }"
               content = content.replace(marker, block, 1)
           settings.write_text(content, encoding="utf-8")
           print("OK: Gradle plugin repositories configured.")
@@ -165,7 +165,7 @@ jobs:
               marker = "plugins {"
               if marker not in settings_text:
                   raise SystemExit("No se encontró el bloque plugins en settings.gradle.kts")
-              settings_text = settings_text.replace(marker, marker + "\n" + plugin_line, 1)
+              settings_text = settings_text.replace(marker, marker + chr(10) + plugin_line, 1)
               settings.write_text(settings_text, encoding="utf-8")
           app_gradle = Path("android/app/build.gradle.kts")
           app_text = app_gradle.read_text(encoding="utf-8").replace(chr(92) + "n", chr(10))
@@ -174,7 +174,7 @@ jobs:
               marker = "plugins {"
               if marker not in app_text:
                   raise SystemExit("No se encontró el bloque plugins en app/build.gradle.kts")
-              app_text = app_text.replace(marker, marker + "\n" + app_plugin, 1)
+              app_text = app_text.replace(marker, marker + chr(10) + app_plugin, 1)
               app_gradle.write_text(app_text, encoding="utf-8")
           print("Firebase Android config and Gradle plugin configured.")
           PY
@@ -212,7 +212,7 @@ jobs:
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           if 'create("release")' not in s:
-              s = 'import java.util.Properties\nimport java.io.FileInputStream\n\n' + s
+              s = chr(10).join(["import java.util.Properties", "import java.io.FileInputStream", "", s])
               marker = "android {"
               config = '''android {
               signingConfigs {
