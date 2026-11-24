@@ -1542,6 +1542,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                           key: ValueKey('offers-swipe-${_jobId(job)}'),
                           onInterested: () => apply(_jobId(job)),
                           onPass: () => skipJob(job),
+                          semanticLabel: 'Oferta: ${job['title'] ?? 'Oferta laboral'}',
                           child: (!showSavedOnly && job is Map && job['matchScore'] is num)
                               ? JobRecommendationCard(
                                   job: Map<String, dynamic>.from(job),
