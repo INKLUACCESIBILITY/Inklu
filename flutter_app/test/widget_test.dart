@@ -29,9 +29,9 @@ void main() {
     final secondaryNode = tester.getSemantics(find.byType(Out));
     final roleNode = tester.getSemantics(find.byType(CardRole));
 
-    expect(primaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    expect(secondaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    expect(roleNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(primaryNode.label, 'Continuar prueba');
+    expect(secondaryNode.label, 'Volver prueba');
+    expect(roleNode.label, 'Cuenta candidata. Buscar empleo');
 
     await tester.tap(find.text('Continuar prueba'));
     await tester.tap(find.text('Volver prueba'));
