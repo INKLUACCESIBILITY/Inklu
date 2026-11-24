@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -63,14 +63,10 @@ jobs:
           for folder, (icon_size, foreground_size) in densities.items():
               out = res / folder
               out.mkdir(parents=True, exist_ok=True)
-
-              # Legacy launcher icon for Android versions below 8.
               legacy = Image.new("RGBA", (icon_size, icon_size), (255, 255, 255, 255))
               mark = ImageOps.contain(source, (int(icon_size * .78), int(icon_size * .78)), Image.Resampling.LANCZOS)
               legacy.alpha_composite(mark, ((icon_size-mark.width)//2, (icon_size-mark.height)//2))
               legacy.save(out / "ic_launcher.png")
-
-              # Transparent foreground layer for adaptive launcher icons.
               foreground = Image.new("RGBA", (foreground_size, foreground_size), (0, 0, 0, 0))
               mark = ImageOps.contain(source, (int(foreground_size * .66), int(foreground_size * .66)), Image.Resampling.LANCZOS)
               foreground.alpha_composite(mark, ((foreground_size-mark.width)//2, (foreground_size-mark.height)//2))
@@ -79,13 +75,13 @@ jobs:
           values = res / "values"
           values.mkdir(parents=True, exist_ok=True)
           (values / "ic_launcher_background.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
               '<resources><color name="ic_launcher_background">#FFFFFF</color></resources>',
               encoding="utf-8")
           adaptive = res / "mipmap-anydpi-v26"
           adaptive.mkdir(parents=True, exist_ok=True)
           (adaptive / "ic_launcher.xml").write_text(
-              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<?xml version="1.0" encoding="utf-8"?>\\n'
               '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">'
               '<background android:drawable="@color/ic_launcher_background"/>'
               '<foreground android:drawable="@mipmap/ic_launcher_foreground"/>'
@@ -113,21 +109,19 @@ jobs:
           start = content.find("pluginManagement")
           if start < 0:
               raise SystemExit("No se encontró pluginManagement en settings.gradle.kts")
-
-          match = re.search(r"repositories\s*\{([^{}]*)\}", content[start:])
+          match = re.search(r"repositories\\s*\\{([^{}]*)\\}", content[start:])
           required = ["google()", "mavenCentral()", "gradlePluginPortal()"]
           if match:
               body = match.group(1)
               for repo in required:
                   if repo not in body:
-                      body += "\n        " + repo
-              replacement = "repositories {" + body + "\n    }"
+                      body += "\\n        " + repo
+              replacement = "repositories {" + body + "\\n    }"
               content = content[:start] + content[start:].replace(match.group(0), replacement, 1)
           else:
               marker = "pluginManagement {"
-              block = marker + "\n    repositories {\n        google()\n        mavenCentral()\n        gradlePluginPortal()\n    }"
+              block = marker + "\\n    repositories {\\n        google()\\n        mavenCentral()\\n        gradlePluginPortal()\\n    }"
               content = content.replace(marker, block, 1)
-
           settings.write_text(content, encoding="utf-8")
           print("OK: Gradle plugin repositories configured.")
           PY
@@ -137,11 +131,9 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
-
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text(encoding="utf-8")
           permission = '<uses-permission android:name="android.permission.INTERNET" />'
-
           if permission not in content:
               marker = "<application"
               position = content.find(marker)
@@ -149,7 +141,6 @@ jobs:
                   raise SystemExit("No se encontró la etiqueta <application> en AndroidManifest.xml")
               content = content[:position] + permission + chr(10) + "    " + content[position:]
               manifest.write_text(content, encoding="utf-8")
-
           if permission not in manifest.read_text(encoding="utf-8"):
               raise SystemExit("Falta android.permission.INTERNET en AndroidManifest.xml")
           print("OK: android.permission.INTERNET está declarado.")
@@ -167,7 +158,6 @@ jobs:
           printf '%s' "$FIREBASE_CONFIG" > android/app/google-services.json
           python3 - <<'PY'
           from pathlib import Path
-
           settings = Path("android/settings.gradle.kts")
           settings_text = settings.read_text(encoding="utf-8")
           plugin_line = '    id("com.google.gms.google-services") version "4.6.0" apply false'
@@ -175,9 +165,8 @@ jobs:
               marker = "plugins {"
               if marker not in settings_text:
                   raise SystemExit("No se encontró el bloque plugins en settings.gradle.kts")
-              settings_text = settings_text.replace(marker, marker + "\n" + plugin_line, 1)
+              settings_text = settings_text.replace(marker, marker + "\\n" + plugin_line, 1)
               settings.write_text(settings_text, encoding="utf-8")
-
           app_gradle = Path("android/app/build.gradle.kts")
           app_text = app_gradle.read_text(encoding="utf-8")
           app_plugin = '    id("com.google.gms.google-services")'
@@ -185,9 +174,8 @@ jobs:
               marker = "plugins {"
               if marker not in app_text:
                   raise SystemExit("No se encontró el bloque plugins en app/build.gradle.kts")
-              app_text = app_text.replace(marker, marker + "\n" + app_plugin, 1)
+              app_text = app_text.replace(marker, marker + "\\n" + app_plugin, 1)
               app_gradle.write_text(app_text, encoding="utf-8")
-
           print("Firebase Android config and Gradle plugin configured.")
           PY
 
@@ -224,8 +212,8 @@ jobs:
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           if 'create("release")' not in s:
-              s = 'import java.util.Properties\nimport java.io.FileInputStream\n\n' + s
-              marker = 'android {'
+              s = 'import java.util.Properties\\nimport java.io.FileInputStream\\n\\n' + s
+              marker = "android {"
               config = '''android {
               signingConfigs {
                   create("release") {
@@ -254,9 +242,13 @@ jobs:
         if: always()
         run: rm -f android/key.properties android/app/inklu-upload.jks
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
         with:
-          name: INKLU-Android-APK
-          path: flutter_app/build/app/outputs/flutter-apk/app-release.apk
-          if-no-files-found: error
+          tag_name: inklu-android-${{ github.run_number }}
+          name: INKLU Android build #${{ github.run_number }}
+          body: |
+            APK de INKLU generado automáticamente desde la rama main.
+            Commit: ${{ github.sha }}
+          files: flutter_app/build/app/outputs/flutter-apk/app-release.apk
+          fail_on_unmatched_files: true
