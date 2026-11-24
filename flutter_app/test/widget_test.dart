@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklu/main.dart';
 
@@ -28,9 +29,9 @@ void main() {
     final secondaryNode = tester.getSemantics(find.byType(Out));
     final roleNode = tester.getSemantics(find.byType(CardRole));
 
-    expect(primaryNode.hasAction(SemanticsAction.tap), isTrue);
-    expect(secondaryNode.hasAction(SemanticsAction.tap), isTrue);
-    expect(roleNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(primaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(secondaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(roleNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(find.text('Continuar prueba'));
     await tester.tap(find.text('Volver prueba'));
