@@ -156,7 +156,6 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                             : const Icon(Icons.delete_forever_rounded),
                         label: Text(_submitting ? 'Eliminando…' : 'Eliminar cuenta'),
-                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton(
