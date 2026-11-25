@@ -640,13 +640,7 @@ Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n
                 ),
               ),
             ] else ...[
-              Semantics(
-                button: true,
-                onTap: cv,
-                label: cvName == null
-                    ? 'Seleccionar CV. Archivos PDF, DOC o DOCX.'
-                    : 'CV seleccionado: $cvName. Toca para cambiarlo.',
-                child: InkWell(
+              InkWell(
                   onTap: cv,
                   child: Container(
                     width: double.infinity,
@@ -5148,14 +5142,7 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
-              child: Semantics(
-                button: true,
-                onTap: sending ? null : sendVerificationLink,
-                enabled: !sending,
-                label: 'Enviar enlace de verificación',
-                hint: 'Envía un correo para verificar tu cuenta de INKLU.',
-                child: ExcludeSemantics(
-                  child: FilledButton.icon(
+              child: FilledButton.icon(
                     onPressed: sending ? null : sendVerificationLink,
                     icon: sending
                         ? const SizedBox(
@@ -5383,17 +5370,10 @@ class Out extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: Semantics(
-      button: true,
-      onTap: on,
-      label: text,
-      child: ExcludeSemantics(
-        child: OutlinedButton(
-          onPressed: on,
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-          child: Text(text),
-        ),
-      ),
+    child: OutlinedButton(
+      onPressed: on,
+      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+      child: Text(text),
     ),
   );
 }
@@ -5405,13 +5385,7 @@ class CardRole extends StatelessWidget {
   const CardRole(this.title, this.sub, this.icon, this.on, {super.key});
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    onTap: on,
-    label: '$title. $sub',
-    hint: 'Abre el registro de este tipo de cuenta',
-    child: ExcludeSemantics(
-      child: InkWell(
+  Widget build(BuildContext context) => InkWell(
         onTap: on,
         borderRadius: BorderRadius.circular(14),
         child: Container(
