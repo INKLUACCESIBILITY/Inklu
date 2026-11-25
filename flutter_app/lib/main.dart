@@ -5409,9 +5409,7 @@ class CardRole extends StatelessWidget {
             const Icon(Icons.arrow_forward_ios, color: primary, size: 16),
           ]),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 class Dots extends StatelessWidget {
