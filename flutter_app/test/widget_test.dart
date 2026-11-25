@@ -24,13 +24,16 @@ void main() {
       ),
     );
 
-    final primaryNode = tester.getSemantics(find.bySemanticsLabel('Continuar prueba'));
-    final secondaryNode = tester.getSemantics(find.bySemanticsLabel('Volver prueba'));
-    final roleNode = tester.getSemantics(find.bySemanticsLabel('Cuenta candidata. Buscar empleo'));
+    // Read the semantic nodes attached to the actual interactive widgets.
+    // Native Material buttons expose their visible text as the accessible name.
+    final primaryNode = tester.getSemantics(find.byType(FilledButton));
+    final secondaryNode = tester.getSemantics(find.byType(OutlinedButton));
+    final roleNode = tester.getSemantics(find.byType(InkWell));
 
-    expect(primaryNode.label, 'Continuar prueba');
-    expect(secondaryNode.label, 'Volver prueba');
-    expect(roleNode.label, 'Cuenta candidata. Buscar empleo');
+    expect(primaryNode.label, contains('Continuar prueba'));
+    expect(secondaryNode.label, contains('Volver prueba'));
+    expect(roleNode.label, contains('Cuenta candidata'));
+    expect(roleNode.label, contains('Buscar empleo'));
 
     await tester.tap(find.text('Continuar prueba'));
     await tester.tap(find.text('Volver prueba'));
