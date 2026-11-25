@@ -244,7 +244,6 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     child: const Text('Cancelar'),
                   ),
-                ),
               ],
             ),
           ),
