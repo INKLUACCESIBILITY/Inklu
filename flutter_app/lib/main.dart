@@ -5163,8 +5163,6 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
                       backgroundColor: const Color(0xFF4F46E5),
                     ),
                   ),
-                ),
-              ),
             ),
             if (sent) ...[
               const SizedBox(height: 8),
