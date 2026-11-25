@@ -24,9 +24,9 @@ void main() {
       ),
     );
 
-    final primaryNode = tester.getSemantics(find.byType(Btn));
-    final secondaryNode = tester.getSemantics(find.byType(Out));
-    final roleNode = tester.getSemantics(find.byType(CardRole));
+    final primaryNode = tester.getSemantics(find.bySemanticsLabel('Continuar prueba'));
+    final secondaryNode = tester.getSemantics(find.bySemanticsLabel('Volver prueba'));
+    final roleNode = tester.getSemantics(find.bySemanticsLabel('Cuenta candidata. Buscar empleo'));
 
     expect(primaryNode.label, 'Continuar prueba');
     expect(secondaryNode.label, 'Volver prueba');
