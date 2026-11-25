@@ -172,11 +172,7 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('Nueva oferta laboral', style: TextStyle(fontWeight: FontWeight.w800)),
-      leading: Semantics(
-        label: 'Volver',
-        button: true,
-        child: IconButton(tooltip: 'Volver', onPressed: publishing ? null : () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)),
-      ),
+      leading: IconButton(tooltip: 'Volver', onPressed: publishing ? null : () => Navigator.pop(context), icon: const Icon(Icons.arrow_back_rounded)), 
     ),
     body: SafeArea(
       child: Column(
@@ -234,11 +230,7 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Semantics(
-                  label: publishing ? 'Publicando oferta' : 'Publicar oferta',
-                  button: true,
-                  enabled: !publishing,
-                  child: FilledButton(
+                FilledButton(
                     onPressed: publishing ? null : publish,
                     style: FilledButton.styleFrom(backgroundColor: _primary, minimumSize: const Size.fromHeight(48)),
                     child: publishing
@@ -247,10 +239,7 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Semantics(
-                  label: 'Cancelar',
-                  button: true,
-                  child: OutlinedButton(
+                OutlinedButton(
                     onPressed: publishing ? null : () => Navigator.pop(context),
                     style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
                     child: const Text('Cancelar'),
