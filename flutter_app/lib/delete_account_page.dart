@@ -146,11 +146,7 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Semantics(
-                      label: _submitting ? 'Eliminando cuenta' : 'Eliminar cuenta',
-                      button: true,
-                      enabled: !_submitting,
-                      child: FilledButton.icon(
+                    FilledButton.icon(
                         onPressed: _submitting ? null : _deleteAccount,
                         style: FilledButton.styleFrom(
                           backgroundColor: Colors.red.shade700,
