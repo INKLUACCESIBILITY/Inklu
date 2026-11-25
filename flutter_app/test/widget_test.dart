@@ -26,9 +26,9 @@ void main() {
 
     // Read the semantic nodes attached to the actual interactive widgets.
     // Native Material buttons expose their visible text as the accessible name.
-    final primaryNode = tester.getSemantics(find.byType(FilledButton));
-    final secondaryNode = tester.getSemantics(find.byType(OutlinedButton));
-    final roleNode = tester.getSemantics(find.byType(InkWell));
+    final primaryNode = tester.getSemantics(find.widgetWithText(FilledButton, 'Continuar prueba'));
+    final secondaryNode = tester.getSemantics(find.widgetWithText(OutlinedButton, 'Volver prueba'));
+    final roleNode = tester.getSemantics(find.widgetWithText(InkWell, 'Cuenta candidata'));
 
     expect(primaryNode.label, contains('Continuar prueba'));
     expect(secondaryNode.label, contains('Volver prueba'));
