@@ -237,7 +237,6 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                         : const Text('Publicar oferta'),
                   ),
-                ),
                 const SizedBox(height: 8),
                 OutlinedButton(
                     onPressed: publishing ? null : () => Navigator.pop(context),
