@@ -5361,22 +5361,16 @@ class Btn extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
     width: double.infinity,
-    child: Semantics(
-      button: true,
-      onTap: on,
-      label: text,
-      enabled: on != null,
-      child: ExcludeSemantics(
-        child: FilledButton(
-          onPressed: on,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            backgroundColor: primary,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-          ),
-          child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
+    child: FilledButton(
+      // Keep Flutter's native button semantics so TalkBack and Voice Access
+      // receive the visible action name and the standard tap action.
+      onPressed: on,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        backgroundColor: primary,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
+      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
     ),
   );
 }
