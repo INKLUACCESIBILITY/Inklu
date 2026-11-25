@@ -39,7 +39,6 @@ Widget _displayAccessibilityControls() => ValueListenableBuilder<AccessibilityDi
                 ),
               ],
             ),
-          ),
           SwitchListTile.adaptive(
             contentPadding: EdgeInsets.zero,
             title: const Text('Alto contraste'),
