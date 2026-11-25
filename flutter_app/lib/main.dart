@@ -665,7 +665,6 @@ Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n
                     ),
                   ),
                 ),
-              ),
               const SizedBox(height: 6),
               const Text(
                 'Solo PDF, DOC o DOCX. Máximo 5 MB.',
