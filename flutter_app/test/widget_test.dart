@@ -74,7 +74,7 @@ void main() {
     expect(passNode.label, contains('Pasar'));
     expect(passNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     expect(interestedNode.label, contains('Me interesa'));
-    expect(interestedNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(interestedNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(passFinder);
     await tester.pump(const Duration(milliseconds: 250));
@@ -126,7 +126,7 @@ void main() {
     expect(saveFinder, findsOneWidget);
     final saveNode = tester.getSemantics(saveFinder);
     expect(saveNode.label, 'Guardar oferta');
-    expect(saveNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(saveNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(saveFinder);
     expect(saved, isTrue);
     semantics.dispose();
