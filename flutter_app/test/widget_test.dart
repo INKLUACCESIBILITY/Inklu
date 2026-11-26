@@ -6,6 +6,7 @@ import 'package:inklu/create_offer_page.dart';
 import 'package:inklu/delete_account_page.dart';
 import 'package:inklu/notifications_page.dart';
 import 'package:inklu/services/accessibility_page.dart';
+import 'package:inklu/services/api_service.dart';
 
 void main() {
 
@@ -173,6 +174,13 @@ void main() {
     )));
     expect(find.byTooltip('Seleccionar Nueva postulación'), findsOneWidget);
     expect(find.byTooltip('Actualizar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Eliminar notificación Nueva postulación'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar notificación?'), findsOneWidget);
+    final cancelDelete = tester.getSemantics(find.widgetWithText(TextButton, 'Cancelar'));
+    expect(cancelDelete.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Seleccionar Nueva postulación'));
     await tester.pump();
     expect(find.byTooltip('Quitar selección de Nueva postulación'), findsOneWidget);
@@ -202,8 +210,8 @@ void main() {
 
   testWidgets('Preferencias de accesibilidad muestran controles nativos y nombres legibles', (WidgetTester tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AccessibilityPreferencesPage(token: 'test'))));
-    await tester.pump();
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: AccessibilityPreferencesPage(token: 'test', initialProfile: const {'accessibility': {'share': false, 'needType': 'Movilidad', 'preferences': ['Acceso sin escaleras']}}))));
+    await tester.pumpAndSettle();
     expect(find.text('Tamaño del texto'), findsOneWidget);
     expect(find.byType(Slider), findsOneWidget);
     expect(find.byType(SwitchListTile), findsWidgets);
