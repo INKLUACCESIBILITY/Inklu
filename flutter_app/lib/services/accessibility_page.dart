@@ -76,7 +76,9 @@ Widget _displayAccessibilityControls() => ValueListenableBuilder<AccessibilityDi
 
 class AccessibilityPreferencesPage extends StatefulWidget {
   final String token;
-  const AccessibilityPreferencesPage({super.key, required this.token});
+  @visibleForTesting
+  final Map<String, dynamic>? initialProfile;
+  const AccessibilityPreferencesPage({super.key, required this.token, this.initialProfile});
 
   @override
   State<AccessibilityPreferencesPage> createState() => _AccessibilityPreferencesPageState();
@@ -98,7 +100,18 @@ class _AccessibilityPreferencesPageState extends State<AccessibilityPreferencesP
   ];
 
   @override
-  void initState() { super.initState(); _load(); }
+  void initState() {
+    super.initState();
+    if (widget.initialProfile != null) {
+      final a = Map<String, dynamic>.from((widget.initialProfile!['accessibility'] as Map?) ?? {});
+      shareAccessibility = a['share'] == true;
+      needType = a['needType']?.toString() ?? '';
+      selected.addAll((a['preferences'] as List? ?? const []).map((e) => e.toString()));
+      loading = false;
+    } else {
+      _load();
+    }
+  }
 
   Future<void> _load() async {
     try {
