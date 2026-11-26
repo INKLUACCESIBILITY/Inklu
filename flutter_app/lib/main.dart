@@ -2248,7 +2248,11 @@ class JobRecommendationCard extends StatelessWidget {
               IconButton(
                 tooltip: isSaved ? 'Quitar de ofertas guardadas' : 'Guardar oferta',
                 onPressed: onSave,
-                icon: Icon(isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded, color: primary),
+                icon: Icon(
+                  isSaved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  color: primary,
+                  semanticLabel: isSaved ? 'Quitar de ofertas guardadas' : 'Guardar oferta',
+                ),
               ),
             const Icon(Icons.chevron_right, color: primary),
           ],
