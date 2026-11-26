@@ -1,6 +1,12 @@
 name: INKLU Flutter verification
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'flutter_app/**'
+      - 'assets/logo.png'
+      - '.github/workflows/verify-flutter.yml'
   push:
     branches: [main]
     paths:
