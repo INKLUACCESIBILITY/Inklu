@@ -143,7 +143,14 @@ void toast(String s) {
   final context = _nav.currentContext;
   if (context != null) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(s), behavior: SnackBarBehavior.floating),
+      SnackBar(
+        content: Semantics(
+          liveRegion: true,
+          label: s,
+          child: Text(s),
+        ),
+        behavior: SnackBarBehavior.floating,
+      ),
     );
   }
 }
@@ -1461,6 +1468,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                             textInputAction: TextInputAction.search,
                             onSubmitted: (_) => searchJobs(),
                             decoration: InputDecoration(
+                              labelText: 'Buscar empleo',
                               hintText: '¿Qué empleo buscas?',
                               hintStyle: const TextStyle(color: Color(0xFF89839F), fontSize: 15),
                               prefixIcon: const Icon(Icons.search_rounded, color: primary, size: 27),
@@ -2689,6 +2697,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         maxLines: 3,
                         minLines: 1,
                         decoration: const InputDecoration(
+                          labelText: 'Mensaje',
                           hintText: 'Escribe un mensaje...',
                           counterText: '',
                           border: OutlineInputBorder(),
