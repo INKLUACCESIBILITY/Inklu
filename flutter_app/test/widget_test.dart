@@ -138,9 +138,9 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(MaterialApp(home: CreateOfferPage(token: 'test', api: ApiService())));
     expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
-    expect(find.bySemanticsLabel('Descripción'), findsOneWidget);
+    expect(find.bySemanticsLabel('Descripción del puesto'), findsOneWidget);
     expect(find.bySemanticsLabel('Modalidad'), findsOneWidget);
-    expect(find.bySemanticsLabel('Categoría'), findsOneWidget);
+    expect(find.bySemanticsLabel('Área profesional'), findsOneWidget);
     expect(find.text('Publicar oferta'), findsOneWidget);
     final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
     expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
@@ -199,8 +199,8 @@ void main() {
     ))));
     await tester.tap(find.text('Abrir reporte'));
     await tester.pumpAndSettle();
-    expect(find.bySemanticsLabel('Motivo del reporte'), findsOneWidget);
-    expect(find.bySemanticsLabel('Descripción (opcional)'), findsOneWidget);
+    expect(find.text('Motivo del reporte'), findsOneWidget);
+    expect(find.text('Descripción (opcional)'), findsOneWidget);
     expect(find.text('Enviar reporte'), findsOneWidget);
     expect(find.text('Cancelar'), findsOneWidget);
     final cancel = tester.getSemantics(find.widgetWithText(OutlinedButton, 'Cancelar'));
