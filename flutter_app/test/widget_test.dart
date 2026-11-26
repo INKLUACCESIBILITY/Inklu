@@ -139,9 +139,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CreateOfferPage(token: 'test', api: ApiService())));
     expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
     expect(find.bySemanticsLabel('Descripción del puesto'), findsOneWidget);
-    // Read the title field while it is still mounted in the visible semantics tree.
+    // Text fields expose a native tap action; text entry is handled by the
+    // platform input method after Voice Access/TalkBack activates the field.
     final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
-    expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
+    expect(title.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     final categoryLabel = find.text('Área profesional');
     await tester.scrollUntilVisible(categoryLabel, 500, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
