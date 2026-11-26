@@ -1035,7 +1035,7 @@ class _CandidateHomeState extends State<CandidateHome> {
       } catch (_) {
         if (mounted) {
           setState(() {
-            recommendationMessage = 'Sube un CV y completa carrera y años de experiencia para recibir ofertas personalizadas.';
+            recommendationMessage = 'Puedes recibir ofertas sin subir un CV. Completa tu carrera y años de experiencia para mejorar las recomendaciones; el CV es opcional.';
           });
         }
       }
