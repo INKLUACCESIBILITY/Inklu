@@ -45,6 +45,92 @@ void main() {
   });
 
 
+  testWidgets('Voice Access puede identificar y activar las acciones alternativas del swipe', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    var interested = false;
+    var passed = false;
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SwipeJobCard(
+            semanticLabel: 'Oferta de prueba: Desarrolladora Flutter',
+            child: const Text('Desarrolladora Flutter'),
+            onInterested: () => interested = true,
+            onPass: () => passed = true,
+          ),
+        ),
+      ),
+    );
+
+    final passFinder = find.widgetWithText(OutlinedButton, 'Pasar');
+    final interestedFinder = find.widgetWithText(FilledButton, 'Me interesa');
+    expect(passFinder, findsOneWidget);
+    expect(interestedFinder, findsOneWidget);
+
+    final passNode = tester.getSemantics(passFinder);
+    final interestedNode = tester.getSemantics(interestedFinder);
+    expect(passNode.label, contains('Pasar'));
+    expect(passNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(interestedNode.label, contains('Me interesa'));
+    expect(interestedNode.hasAction(SemanticsAction.tap), isTrue);
+
+    await tester.tap(passFinder);
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(passed, isTrue);
+    expect(interested, isFalse);
+
+    semantics.dispose();
+  });
+
+  testWidgets('La navegación principal expone destinos con nombres y acciones táctiles', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    var selectedTab = -1;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Dash(
+          title: 'Inicio',
+          tab: 0,
+          onTab: (index) => selectedTab = index,
+          children: const [Text('Contenido de prueba')],
+        ),
+      ),
+    );
+
+    for (final label in ['Inicio', 'Ofertas', 'Postulaciones', 'Perfil']) {
+      final destination = find.bySemanticsLabel(RegExp(label));
+      expect(destination, findsWidgets);
+    }
+    final offers = find.bySemanticsLabel(RegExp('Ofertas'));
+    await tester.tap(offers.first);
+    expect(selectedTab, 1);
+    semantics.dispose();
+  });
+
+  testWidgets('El botón de guardar una oferta tiene nombre y acción accesibles', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    var saved = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: JobCard(
+            {'title': 'Analista de datos', 'companyId': {'name': 'Empresa de prueba'}},
+            onSave: () => saved = true,
+          ),
+        ),
+      ),
+    );
+
+    final saveFinder = find.byTooltip('Guardar oferta');
+    expect(saveFinder, findsOneWidget);
+    final saveNode = tester.getSemantics(saveFinder);
+    expect(saveNode.label, 'Guardar oferta');
+    expect(saveNode.hasAction(SemanticsAction.tap), isTrue);
+    await tester.tap(saveFinder);
+    expect(saved, isTrue);
+    semantics.dispose();
+  });
+
   test('el filtro Retirada reconoce el estado completo de la postulación', () {
     expect(
       applicationStatusMatchesFilter('Retirada por candidato', 'Retirada'),
