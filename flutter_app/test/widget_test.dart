@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklu/main.dart';
 
@@ -71,7 +72,7 @@ void main() {
     final passNode = tester.getSemantics(passFinder);
     final interestedNode = tester.getSemantics(interestedFinder);
     expect(passNode.label, contains('Pasar'));
-    expect(passNode.hasAction(SemanticsAction.tap), isTrue);
+    expect(passNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     expect(interestedNode.label, contains('Me interesa'));
     expect(interestedNode.hasAction(SemanticsAction.tap), isTrue);
 
