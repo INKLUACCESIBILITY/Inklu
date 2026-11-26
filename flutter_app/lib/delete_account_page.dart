@@ -43,13 +43,13 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response['message']?.toString() ?? 'Tu cuenta fue eliminada.')),
+        SnackBar(content: Semantics(liveRegion: true, child: Text(response['message']?.toString() ?? 'Tu cuenta fue eliminada.'))),
       );
     } catch (error) {
       if (!mounted) return;
       setState(() => _submitting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Semantics(liveRegion: true, child: Text(error.toString().replaceFirst('Exception: ', '')))),
       );
     }
   }
