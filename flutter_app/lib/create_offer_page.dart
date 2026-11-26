@@ -112,12 +112,12 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
 
   Future<void> publish() async {
     if (title.text.trim().isEmpty || description.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Semantics(liveRegion: true, child: Text('Completa el título y la descripción del puesto.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Semantics(liveRegion: true, child: Text('Completa el título y la descripción del puesto.'))));
       return;
     }
     final years = int.tryParse(experience.text.trim());
     if (years == null || years < 0 || years > 60) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Semantics(liveRegion: true, child: Text('La experiencia debe estar entre 0 y 60 años.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Semantics(liveRegion: true, child: Text('La experiencia debe estar entre 0 y 60 años.'))));
       return;
     }
     setState(() => publishing = true);
@@ -148,7 +148,7 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
       });
       if (!mounted) return;
       widget.onPublished?.call();
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Semantics(liveRegion: true, child: Text('Oferta publicada correctamente.'))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Semantics(liveRegion: true, child: Text('Oferta publicada correctamente.'))));
       Navigator.pop(context, true);
     } catch (error) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Semantics(liveRegion: true, child: Text(error.toString().replaceFirst('Exception: ', '')))));
