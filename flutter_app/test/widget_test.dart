@@ -105,9 +105,15 @@ void main() {
     );
     const destinations = ['Inicio', 'Ofertas', 'Postulaciones', 'Perfil'];
     for (var index = 0; index < destinations.length; index++) {
-      final destination = find.bySemanticsLabel(destinations[index]);
-      expect(destination, findsWidgets);
-      await tester.tap(destination.first);
+      final destination = find.byTooltip('Ir a ${destinations[index]}');
+      expect(destination, findsOneWidget);
+      // NavigationBar destinations can be horizontally scrollable on compact
+      // layouts. Bring the actual destination into the hit-testable viewport
+      // before tapping it, just as a user would scroll to an off-screen item.
+      await tester.ensureVisible(destination);
+      await tester.pumpAndSettle();
+      await tester.tap(destination);
+      await tester.pumpAndSettle();
       expect(selectedTab, index);
     }
     semantics.dispose();
