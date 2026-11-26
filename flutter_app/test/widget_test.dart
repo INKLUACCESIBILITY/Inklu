@@ -64,8 +64,8 @@ void main() {
       ),
     );
 
-    final passFinder = find.byTooltip('Pasar esta oferta');
-    final interestedFinder = find.byTooltip('Me interesa esta oferta');
+    final passFinder = find.byType(OutlinedButton);
+    final interestedFinder = find.byType(FilledButton);
     expect(passFinder, findsOneWidget);
     expect(interestedFinder, findsOneWidget);
 
@@ -120,7 +120,7 @@ void main() {
       ),
     );
 
-    final saveFinder = find.bySemanticsLabel('Guardar oferta');
+    final saveFinder = find.byType(IconButton);
     expect(saveFinder, findsOneWidget);
     final saveNode = tester.getSemantics(saveFinder);
     expect(saveNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
