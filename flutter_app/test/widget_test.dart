@@ -103,10 +103,13 @@ void main() {
         ),
       ),
     );
-
     const destinations = ['Inicio', 'Ofertas', 'Postulaciones', 'Perfil'];
     for (var index = 0; index < destinations.length; index++) {
-      final destination = find.bySemanticsLabel(RegExp('^' + destinations[index] + r'
+      final destination = find.bySemanticsLabel(RegExp('^' + destinations[index] + r'\\b'));
+      expect(destination, findsWidgets);
+      await tester.tap(destination.first);
+      expect(selectedTab, index, reason: 'La pestaña ' + destinations[index] + ' debe activar su destino.');
+    }
     semantics.dispose();
   });
 
