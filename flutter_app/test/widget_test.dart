@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inklu/main.dart';
+import 'package:inklu/create_offer_page.dart';
+import 'package:inklu/delete_account_page.dart';
+import 'package:inklu/notifications_page.dart';
+import 'package:inklu/services/accessibility_page.dart';
 
 void main() {
 
@@ -126,6 +130,84 @@ void main() {
     expect(saveNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(saveFinder);
     expect(saved, isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('Formulario de publicación expone campos y selectores con nombres accesibles', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(home: CreateOfferPage(token: 'test', api: ApiService())));
+    expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
+    expect(find.bySemanticsLabel('Descripción'), findsOneWidget);
+    expect(find.bySemanticsLabel('Modalidad'), findsOneWidget);
+    expect(find.bySemanticsLabel('Categoría'), findsOneWidget);
+    expect(find.text('Publicar oferta'), findsOneWidget);
+    final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
+    expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('Eliminar cuenta expone campos, mostrar contraseña y acciones con nombres', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(home: DeleteAccountPage(token: 'test', api: ApiService())));
+    expect(find.bySemanticsLabel('Contraseña actual'), findsOneWidget);
+    expect(find.bySemanticsLabel('Escribe ELIMINAR para confirmar'), findsOneWidget);
+    expect(find.byTooltip('Mostrar contraseña'), findsOneWidget);
+    expect(find.text('Eliminar mi cuenta'), findsWidgets);
+    expect(find.text('Cancelar'), findsOneWidget);
+    final reveal = tester.getSemantics(find.byTooltip('Mostrar contraseña'));
+    expect(reveal.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    await tester.tap(find.byTooltip('Mostrar contraseña'));
+    await tester.pump();
+    expect(find.byTooltip('Ocultar contraseña'), findsOneWidget);
+    semantics.dispose();
+  });
+
+  testWidgets('Notificaciones exponen selección y el diálogo de eliminación tiene acciones identificables', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(home: NotificationsPage(
+      token: 'test',
+      api: ApiService(),
+      initialItems: [
+        {'id': 'n-1', 'title': 'Nueva postulación', 'message': 'Tienes una actualización', 'read': false, 'type': 'application'},
+      ],
+    )));
+    expect(find.byTooltip('Seleccionar Nueva postulación'), findsOneWidget);
+    expect(find.byTooltip('Actualizar'), findsOneWidget);
+    await tester.tap(find.byTooltip('Seleccionar Nueva postulación'));
+    await tester.pump();
+    expect(find.byTooltip('Quitar selección de Nueva postulación'), findsOneWidget);
+    final selection = tester.getSemantics(find.byTooltip('Quitar selección de Nueva postulación'));
+    expect(selection.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('El diálogo de reporte de oferta expone motivo, descripción y botones accesibles', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
+      body: TextButton(
+        onPressed: () => showJobReportDialog(context, 'test', 'job-1'),
+        child: const Text('Abrir reporte'),
+      ),
+    ))));
+    await tester.tap(find.text('Abrir reporte'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Motivo del reporte'), findsOneWidget);
+    expect(find.bySemanticsLabel('Descripción (opcional)'), findsOneWidget);
+    expect(find.text('Enviar reporte'), findsOneWidget);
+    expect(find.text('Cancelar'), findsOneWidget);
+    final cancel = tester.getSemantics(find.widgetWithText(OutlinedButton, 'Cancelar'));
+    expect(cancel.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets('Preferencias de accesibilidad muestran controles nativos y nombres legibles', (WidgetTester tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(const MaterialApp(home: Scaffold(body: AccessibilityPreferencesPage(token: 'test'))));
+    await tester.pump();
+    expect(find.text('Tamaño del texto'), findsOneWidget);
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('Alto contraste')), findsOneWidget);
     semantics.dispose();
   });
 
