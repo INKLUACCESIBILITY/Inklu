@@ -172,6 +172,13 @@ class InkluApp extends StatelessWidget {
       colorScheme: scheme,
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.padded,
+      // Keep icon-only actions large enough for reliable Voice Access targeting.
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
       dividerColor: highContrast ? Colors.black : null,
       textTheme: highContrast
           ? ThemeData.light().textTheme.apply(bodyColor: Colors.black, displayColor: Colors.black)
@@ -3916,7 +3923,17 @@ class _AdminVerificationsPageState extends State<AdminVerificationsPage> {
     ];
     return Scaffold(appBar:AppBar(title:Text('Administración INKLU · '+titles[tab]),actions:[IconButton(onPressed:loading?null:load,icon:const Icon(Icons.refresh),tooltip:'Actualizar'),IconButton(onPressed:()async{await clearSavedSession();sessionToken=null;sessionUser=null;if(context.mounted)Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const Welcome()),(_)=>false);},icon:const Icon(Icons.logout),tooltip:'Cerrar sesión')]),
       body:RefreshIndicator(onRefresh:load,child:ListView(padding:const EdgeInsets.all(16),children:[Text('Hola, '+v(sessionUser?['name'],'Administradora INKLU'),style:const TextStyle(fontSize:22,fontWeight:FontWeight.w800)),const Text('Panel conectado a la información de INKLU.'),if(loading)const LinearProgressIndicator(),if(error!=null)Text(error!,style:const TextStyle(color:Colors.red)),const SizedBox(height:12),pages[tab]])),
-      bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(i)=>setState(()=>tab=i),destinations:const[NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'Resumen'),NavigationDestination(icon:Icon(Icons.person_outline),label:'Candidatos'),NavigationDestination(icon:Icon(Icons.business_outlined),label:'Empresas'),NavigationDestination(icon:Icon(Icons.work_outline),label:'Ofertas'),NavigationDestination(icon:Icon(Icons.flag_outlined),label:'Denuncias')])
+      bottomNavigationBar:NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (i) => setState(() => tab = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Resumen', tooltip: 'Ir al resumen'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Candidatos', tooltip: 'Ver candidatos'),
+          NavigationDestination(icon: Icon(Icons.business_outlined), label: 'Empresas', tooltip: 'Ver empresas'),
+          NavigationDestination(icon: Icon(Icons.work_outline), label: 'Ofertas', tooltip: 'Ver ofertas'),
+          NavigationDestination(icon: Icon(Icons.flag_outlined), label: 'Denuncias', tooltip: 'Ver denuncias'),
+        ],
+      )
     );
   }
 }
