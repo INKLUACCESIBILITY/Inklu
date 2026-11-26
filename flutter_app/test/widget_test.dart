@@ -64,8 +64,8 @@ void main() {
       ),
     );
 
-    final passFinder = find.byType(OutlinedButton);
-    final interestedFinder = find.byType(FilledButton);
+    final passFinder = find.byWidgetPredicate((widget) => widget is OutlinedButton);
+    final interestedFinder = find.byWidgetPredicate((widget) => widget is FilledButton);
     expect(passFinder, findsOneWidget);
     expect(interestedFinder, findsOneWidget);
 
@@ -120,7 +120,7 @@ void main() {
       ),
     );
 
-    final saveFinder = find.byType(IconButton);
+    final saveFinder = find.byWidgetPredicate((widget) => widget is IconButton);
     expect(saveFinder, findsOneWidget);
     final saveNode = tester.getSemantics(saveFinder);
     expect(saveNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
