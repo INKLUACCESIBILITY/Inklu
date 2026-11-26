@@ -139,6 +139,9 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CreateOfferPage(token: 'test', api: ApiService())));
     expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
     expect(find.bySemanticsLabel('Descripción del puesto'), findsOneWidget);
+    // Read the title field while it is still mounted in the visible semantics tree.
+    final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
+    expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
     final categoryLabel = find.text('Área profesional');
     await tester.scrollUntilVisible(categoryLabel, 500, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
@@ -156,8 +159,6 @@ void main() {
     expect(modality.label, contains('Modalidad'));
     expect(modality.hasAction(SemanticsAction.tap), isTrue);
     expect(find.text('Publicar oferta'), findsOneWidget);
-    final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
-    expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
     semantics.dispose();
   });
 
