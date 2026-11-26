@@ -139,8 +139,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: CreateOfferPage(token: 'test', api: ApiService())));
     expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
     expect(find.bySemanticsLabel('Descripción del puesto'), findsOneWidget);
-    expect(find.bySemanticsLabel('Modalidad'), findsOneWidget);
-    expect(find.bySemanticsLabel('Área profesional'), findsOneWidget);
+    final dropdowns = find.byType(DropdownButtonFormField<String>);
+    expect(dropdowns, findsNWidgets(3));
+    final modality = tester.getSemantics(dropdowns.at(0)).getSemanticsData();
+    final category = tester.getSemantics(dropdowns.at(1)).getSemanticsData();
+    expect(modality.label, contains('Modalidad'));
+    expect(modality.hasAction(SemanticsAction.tap), isTrue);
+    expect(category.label, contains('Área profesional'));
+    expect(category.hasAction(SemanticsAction.tap), isTrue);
     expect(find.text('Publicar oferta'), findsOneWidget);
     final title = tester.getSemantics(find.bySemanticsLabel('Título del puesto'));
     expect(title.getSemanticsData().hasAction(SemanticsAction.setText), isTrue);
@@ -191,13 +197,7 @@ void main() {
 
   testWidgets('El diálogo de reporte de oferta expone motivo, descripción y botones accesibles', (WidgetTester tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(MaterialApp(home: Builder(builder: (context) => Scaffold(
-      body: TextButton(
-        onPressed: () => showJobReportDialog(context, 'test', 'job-1'),
-        child: const Text('Abrir reporte'),
-      ),
-    ))));
-    await tester.tap(find.text('Abrir reporte'));
+    await tester.pumpWidget(const MaterialApp(home: JobReportPage(token: 'test', jobId: 'job-1')));
     await tester.pumpAndSettle();
     expect(find.text('Motivo del reporte'), findsOneWidget);
     expect(find.text('Descripción (opcional)'), findsOneWidget);
