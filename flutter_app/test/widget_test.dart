@@ -31,7 +31,7 @@ void main() {
     );
 
     // Read the semantic nodes attached to the actual interactive widgets.
-    // Native Material buttons expose their visible text as the accessible name.
+    // Each custom control now exposes its own explicit semantic name and tap action.
     final primaryNode = tester.getSemantics(find.widgetWithText(FilledButton, 'Continuar prueba'));
     final secondaryNode = tester.getSemantics(find.widgetWithText(OutlinedButton, 'Volver prueba'));
     final roleNode = tester.getSemantics(find.widgetWithText(InkWell, 'Cuenta candidata'));
@@ -39,7 +39,10 @@ void main() {
     expect(primaryNode.label, contains('Continuar prueba'));
     expect(secondaryNode.label, contains('Volver prueba'));
     expect(roleNode.label, contains('Cuenta candidata'));
-    expect(roleNode.label, contains('Buscar empleo'));
+    expect(roleNode.hint, contains('Buscar empleo'));
+    expect(primaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(secondaryNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+    expect(roleNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(find.text('Continuar prueba'));
     await tester.tap(find.text('Volver prueba'));
