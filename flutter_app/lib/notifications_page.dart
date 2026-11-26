@@ -75,7 +75,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Semantics(liveRegion: true, child: Text(e.toString().replaceFirst('Exception: ', '')))),
       );
     }
   }
@@ -150,13 +150,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
         deleting = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ids.length == 1 ? 'Notificación eliminada.' : '${ids.length} notificaciones eliminadas.')),
+        SnackBar(content: Semantics(liveRegion: true, child: Text(ids.length == 1 ? 'Notificación eliminada.' : '${ids.length} notificaciones eliminadas.'))),
       );
     } catch (e) {
       if (!mounted) return;
       setState(() => deleting = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(content: Semantics(liveRegion: true, child: Text(e.toString().replaceFirst('Exception: ', '')))),
       );
     }
   }
