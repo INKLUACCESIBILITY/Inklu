@@ -60,65 +60,54 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
     super.dispose();
   }
 
+  // Keep native Flutter controls as the semantic source of truth. Wrapping
+  // TextField/DropdownButtonFormField/CheckboxListTile in a second Semantics
+  // node can hide their native tap actions from Voice Access.
   Widget field(TextEditingController controller, String label, {int maxLines = 1, TextInputType? keyboardType}) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
-    child: Semantics(
-      label: label,
-      textField: true,
-      child: TextField(
-        controller: controller,
-        keyboardType: keyboardType,
-        maxLines: maxLines,
-        decoration: InputDecoration(
-          labelText: label,
-          alignLabelWithHint: maxLines > 1,
-          filled: true,
-          fillColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _primary, width: 1.5)),
-        ),
+    child: TextField(
+      controller: controller,
+      keyboardType: keyboardType,
+      maxLines: maxLines,
+      decoration: InputDecoration(
+        labelText: label,
+        alignLabelWithHint: maxLines > 1,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _primary, width: 1.5)),
       ),
     ),
   );
 
   Widget dropdown(String label, String value, List<String> values, ValueChanged<String?> onChanged) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
-    child: Semantics(
-      label: label,
-      button: true,
-      value: value,
-      child: DropdownButtonFormField<String>(
-        initialValue: value,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: label,
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
-        ),
-        items: values.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
-        onChanged: onChanged,
+    child: DropdownButtonFormField<String>(
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(
+        labelText: label,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: _line)),
       ),
+      items: values.map((item) => DropdownMenuItem(value: item, child: Text(item))).toList(),
+      onChanged: onChanged,
     ),
   );
 
-  /// El texto visible conserva los emojis; la semántica usa solo el nombre limpio.
-  Widget accessibilityTile({required String title, required String semanticLabel, required bool value, required ValueChanged<bool?> onChanged}) => Semantics(
-    container: true,
-    label: semanticLabel,
-    checked: value,
-    hint: value ? 'Activado. Toca para desactivar.' : 'Desactivado. Toca para activar.',
-    child: CheckboxListTile(
-      value: value,
-      onChanged: onChanged,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      controlAffinity: ListTileControlAffinity.leading,
-      activeColor: _primary,
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: _ink)),
-    ),
+  /// CheckboxListTile already exposes its title, checked state and tap action.
+  Widget accessibilityTile({required String title, required String semanticLabel, required bool value, required ValueChanged<bool?> onChanged}) => CheckboxListTile(
+    value: value,
+    onChanged: onChanged,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+    controlAffinity: ListTileControlAffinity.leading,
+    activeColor: _primary,
+    title: Text(semanticLabel, style: const TextStyle(fontWeight: FontWeight.w600, color: _ink)),
+    subtitle: title == semanticLabel ? null : Text(title),
   );
 
   Future<void> publish() async {
