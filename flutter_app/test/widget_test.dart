@@ -140,7 +140,7 @@ void main() {
     expect(find.bySemanticsLabel('Título del puesto'), findsOneWidget);
     expect(find.bySemanticsLabel('Descripción del puesto'), findsOneWidget);
     final categoryLabel = find.text('Área profesional');
-    await tester.ensureVisible(categoryLabel);
+    await tester.scrollUntilVisible(categoryLabel, 500, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     final categoryField = find.byType(DropdownButtonFormField<String>);
     expect(categoryField, findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
     expect(category.label, contains('Área profesional'));
     expect(category.hasAction(SemanticsAction.tap), isTrue);
     final modalityLabel = find.text('Modalidad');
-    await tester.ensureVisible(modalityLabel);
+    await tester.scrollUntilVisible(modalityLabel, 500, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     final modalityField = find.byType(DropdownButtonFormField<String>);
     expect(modalityField, findsOneWidget);
@@ -211,7 +211,7 @@ void main() {
     expect(find.text('Descripción (opcional)'), findsOneWidget);
     expect(find.text('Enviar reporte'), findsOneWidget);
     final cancelFinder = find.widgetWithText(OutlinedButton, 'Cancelar');
-    await tester.ensureVisible(cancelFinder);
+    await tester.scrollUntilVisible(cancelFinder, 500, scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(cancelFinder, findsOneWidget);
     final cancel = tester.getSemantics(cancelFinder);
