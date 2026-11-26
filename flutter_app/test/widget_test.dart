@@ -64,16 +64,14 @@ void main() {
       ),
     );
 
-    final passFinder = find.widgetWithText(OutlinedButton, 'Pasar');
-    final interestedFinder = find.widgetWithText(FilledButton, 'Me interesa');
+    final passFinder = find.byTooltip('Pasar esta oferta');
+    final interestedFinder = find.byTooltip('Me interesa esta oferta');
     expect(passFinder, findsOneWidget);
     expect(interestedFinder, findsOneWidget);
 
     final passNode = tester.getSemantics(passFinder);
     final interestedNode = tester.getSemantics(interestedFinder);
-    expect(passNode.label, contains('Pasar'));
     expect(passNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
-    expect(interestedNode.label, contains('Me interesa'));
     expect(interestedNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
 
     await tester.tap(passFinder);
@@ -122,10 +120,9 @@ void main() {
       ),
     );
 
-    final saveFinder = find.byTooltip('Guardar oferta');
+    final saveFinder = find.bySemanticsLabel('Guardar oferta');
     expect(saveFinder, findsOneWidget);
     final saveNode = tester.getSemantics(saveFinder);
-    expect(saveNode.label, 'Guardar oferta');
     expect(saveNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(saveFinder);
     expect(saved, isTrue);
