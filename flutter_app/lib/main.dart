@@ -575,7 +575,7 @@ class CandidateRegister extends StatefulWidget{const CandidateRegister({super.ke
 class _CandidateRegisterState extends State<CandidateRegister>{int step=0;final n=TextEditingController(),a=TextEditingController(),e=TextEditingController(),p=TextEditingController(),birth=TextEditingController(),phone=TextEditingController(),address=TextEditingController(text:'Lima, Perú'),conadis=TextEditingController();String? cvPath,cvName;bool terms=false,busy=false;DateTime? bd;
 Future<void> cv()async{final r=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['pdf','doc','docx'],withData:false);if(r!=null&&r.files.single.path!=null)setState((){cvPath=r.files.single.path;cvName=r.files.single.name;});}
 Future<void> date()async{final d=await showDatePicker(context:context,initialDate:DateTime(2000),firstDate:DateTime(1900),lastDate:DateTime.now(),cancelText:'Cancelar',confirmText:'Aceptar');if(d!=null){bd=d;birth.text='${d.day.toString().padLeft(2,'0')}/${d.month.toString().padLeft(2,'0')}/${d.year}';setState((){});}}
-Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n.text.trim().isEmpty||a.text.trim().isEmpty||!terms)){toast('Completa los datos y acepta los términos.');return;}if(step==1&&(bd==null||!RegExp(r'^\d{9}$').hasMatch(phone.text)||!RegExp(r'^\d{8}$').hasMatch(conadis.text.trim()))){toast('Completa la fecha, el teléfono de 9 dígitos y el carné CONADIS de 8 dígitos.');return;}if(step==2&&(cvPath==null)){toast('Selecciona tu CV.');return;}if(step<2){setState(()=>step++);return;}setState(()=>busy=true);try{final r=await api.registerCandidate(name:'${n.text.trim()} ${a.text.trim()}',email:e.text.trim(),phone:phone.text,password:p.text,conadisNumber:conadis.text.trim(),cvPath:cvPath);sessionToken=r['token'];sessionUser=r['user'];await api.updateProfile(sessionToken!,{'birth':birth.text,'address':address.text});try{await api.requestEmailVerification(sessionToken!);toast('Cuenta creada. Revisa tu correo para verificar tu cuenta.');}catch(_){toast('Cuenta creada. No se pudo enviar el correo; podrás solicitar otro enlace al iniciar sesión.');}if(mounted)Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const CandidateHome()),(_)=>false);}catch(x){toast(x.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>busy=false);}}
+Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n.text.trim().isEmpty||a.text.trim().isEmpty||!terms)){toast('Completa los datos y acepta los términos.');return;}if(step==1&&(bd==null||!RegExp(r'^\d{9}$').hasMatch(phone.text)||!RegExp(r'^\d{8}$').hasMatch(conadis.text.trim()))){toast('Completa la fecha, el teléfono de 9 dígitos y el carné CONADIS de 8 dígitos.');return;}if(step<2){setState(()=>step++);return;}setState(()=>busy=true);try{final r=await api.registerCandidate(name:'${n.text.trim()} ${a.text.trim()}',email:e.text.trim(),phone:phone.text,password:p.text,conadisNumber:conadis.text.trim(),cvPath:cvPath);sessionToken=r['token'];sessionUser=r['user'];await api.updateProfile(sessionToken!,{'birth':birth.text,'address':address.text});try{await api.requestEmailVerification(sessionToken!);toast('Cuenta creada. Revisa tu correo para verificar tu cuenta.');}catch(_){toast('Cuenta creada. No se pudo enviar el correo; podrás solicitar otro enlace al iniciar sesión.');}if(mounted)Navigator.pushAndRemoveUntil(context,MaterialPageRoute(builder:(_)=>const CandidateHome()),(_)=>false);}catch(x){toast(x.toString().replaceFirst('Exception: ',''));}finally{if(mounted)setState(()=>busy=false);}}
   @override
   Widget build(BuildContext c) => Shell(
         title: [
@@ -584,7 +584,7 @@ Future<void> next()async{if(step==0&&(!validEmail(e.text)||!validPass(p.text)||n
           'Perfil profesional',
         ][step],
         sub: step == 2
-            ? 'Sube tu CV para completar tu perfil profesional.'
+            ? 'Puedes subir tu CV ahora o continuar sin él. También podrás añadirlo desde tu perfil.'
             : 'Completa tus datos para comenzar.',
         child: Column(
           children: [
@@ -5364,18 +5364,24 @@ class Btn extends StatelessWidget {
   const Btn(this.text, this.on, {super.key});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: FilledButton(
-      // Keep Flutter's native button semantics so TalkBack and Voice Access
-      // receive the visible action name and the standard tap action.
-      onPressed: on,
-      style: FilledButton.styleFrom(
-        minimumSize: const Size(48, 48),
-        backgroundColor: primary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+  Widget build(BuildContext context) => Semantics(
+    label: text,
+    button: true,
+    enabled: on != null,
+    onTap: on,
+    child: ExcludeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: on,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            backgroundColor: primary,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
+        ),
       ),
-      child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
     ),
   );
 }
@@ -5386,12 +5392,20 @@ class Out extends StatelessWidget {
   const Out(this.text, this.on, {super.key});
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: OutlinedButton(
-      onPressed: on,
-      style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
-      child: Text(text),
+  Widget build(BuildContext context) => Semantics(
+    label: text,
+    button: true,
+    enabled: true,
+    onTap: on,
+    child: ExcludeSemantics(
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton(
+          onPressed: on,
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+          child: Text(text),
+        ),
+      ),
     ),
   );
 }
@@ -5403,10 +5417,16 @@ class CardRole extends StatelessWidget {
   const CardRole(this.title, this.sub, this.icon, this.on, {super.key});
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Semantics(
+        label: title,
+        hint: sub,
+        button: true,
         onTap: on,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
+        child: ExcludeSemantics(
+          child: InkWell(
+            onTap: on,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
           constraints: const BoxConstraints(minHeight: 80),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -5426,6 +5446,8 @@ class CardRole extends StatelessWidget {
             )),
             const Icon(Icons.arrow_forward_ios, color: primary, size: 16),
           ]),
+            ),
+          ),
         ),
       );
 }
