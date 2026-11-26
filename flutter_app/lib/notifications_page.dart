@@ -10,12 +10,15 @@ class NotificationsPage extends StatefulWidget {
   final String token;
   final ApiService api;
   final Future<void> Function(String applicationId)? onOpenConversation;
+  @visibleForTesting
+  final List<Map<String, dynamic>>? initialItems;
 
   const NotificationsPage({
     super.key,
     required this.token,
     required this.api,
     this.onOpenConversation,
+    this.initialItems,
   });
 
   @override
@@ -32,7 +35,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
   @override
   void initState() {
     super.initState();
-    loadNotifications();
+    if (widget.initialItems != null) {
+      items = widget.initialItems!.map((item) => Map<String, dynamic>.from(item)).toList();
+      loading = false;
+    } else {
+      loadNotifications();
+    }
   }
 
   Future<void> loadNotifications() async {
