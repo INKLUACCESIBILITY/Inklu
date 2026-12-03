@@ -2,6 +2,11 @@ name: Check INKLU backend
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-check.yml'
   push:
     branches: [main]
     paths:
