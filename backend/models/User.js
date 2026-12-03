@@ -12,6 +12,7 @@ const CandidateProfileSchema = new mongoose.Schema({
   birth: { type: String, trim: true },
   address: { type: String, trim: true },
   education: { type: String, trim: true },
+  professionalAreas: { type: [String], default: [] },
   university: { type: String, trim: true, maxlength: 160, default: '' },
   academicStatus: { type: String, trim: true, maxlength: 100, default: '' },
   complementaryEducation: { type: String, trim: true, maxlength: 500, default: '' },
