@@ -32,6 +32,9 @@ const List<String> _legacySkillLabels = [
 const List<String> _legacyJobCategories = [
   'Tecnología', 'Administración', 'Diseño', 'Atención al cliente',
   'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro',
+  'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica',
+  'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química',
+  'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones',
 ];
 const List<String> _legacyModalities = ['Remoto', 'Híbrido', 'Presencial'];
 const List<String> _legacyContracts = [
@@ -1185,10 +1188,20 @@ class _CandidateHomeState extends State<CandidateHome> {
   }
 
   Widget buildJobFilters() {
-    const locations = ['Lima', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura', 'Cusco', 'Huancayo', 'Iquitos'];
+    const locations = [
+      'Lima', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura', 'Cusco', 'Huancayo', 'Iquitos',
+      'Amazonas', 'Áncash', 'Apurímac', 'Ayacucho', 'Cajamarca', 'Huancavelica', 'Huánuco',
+      'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Loreto', 'Madre de Dios', 'Moquegua',
+      'Pasco', 'Puno', 'San Martín', 'Tacna', 'Tumbes', 'Ucayali',
+    ];
     const modalities = ['Remoto', 'Híbrido', 'Presencial'];
     const contracts = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
-    const categories = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro'];
+    const categories = [
+      'Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud',
+      'Finanzas', 'Logística', 'Marketing', 'Otro', 'Ingeniería Civil', 'Ingeniería Industrial',
+      'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química',
+      'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones',
+    ];
 
     Widget dropdown({
       required String label,
@@ -2837,25 +2850,35 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
     final skillsController = TextEditingController(text: profile['skills'] is List ? (profile['skills'] as List).map(_skillLabel).where((skill) => skill.isNotEmpty).join(', ') : '');
     final projectsController = TextEditingController(text: profile['projects'] is List ? (profile['projects'] as List).join('\n') : '');
     final certificationsController = TextEditingController(text: profile['certifications'] is List ? (profile['certifications'] as List).join('\n') : '');
-    const locationOptions = [
-      'Lima Metropolitana',
-      'Callao',
-      'Arequipa',
-      'Trujillo',
-      'Chiclayo',
-      'Piura',
-      'Cusco',
-      'Huancayo',
-      'Iquitos',
-      'Otra',
-    ];
-    const modalityOptions = ['Remoto', 'Híbrido', 'Presencial', 'Indistinto'];
     final savedLocation = profile['location']?.toString();
+    final locationOptions = <String>{
+      'Lima Metropolitana', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura',
+      'Cusco', 'Huancayo', 'Iquitos', 'Amazonas', 'Áncash', 'Apurímac', 'Ayacucho',
+      'Cajamarca', 'Huancavelica', 'Huánuco', 'Ica', 'Junín', 'La Libertad',
+      'Lambayeque', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Puno',
+      'San Martín', 'Tacna', 'Tumbes', 'Ucayali', 'Otra',
+      if (savedLocation != null && savedLocation.trim().isNotEmpty) savedLocation.trim(),
+    }.toList();
+    const modalityOptions = ['Remoto', 'Híbrido', 'Presencial', 'Indistinto'];
     String? selectedLocation = locationOptions.contains(savedLocation)
         ? savedLocation
         : (savedLocation?.toLowerCase().contains('lima') == true
             ? 'Lima Metropolitana'
             : null);
+    final savedAreas = profile['professionalAreas'] is List
+        ? (profile['professionalAreas'] as List).map((item) => item.toString()).where((item) => item.trim().isNotEmpty).toSet()
+        : <String>{};
+    final professionalAreaOptions = <String>{
+      'Tecnología', 'Ingeniería de Sistemas', 'Ingeniería de Software',
+      'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica',
+      'Ingeniería Eléctrica', 'Ingeniería Electrónica', 'Ingeniería Ambiental',
+      'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica',
+      'Telecomunicaciones', 'Administración', 'Finanzas', 'Contabilidad',
+      'Diseño UX/UI', 'Análisis de datos', 'Marketing', 'Logística',
+      'Salud', 'Educación', 'Atención al cliente',
+      ...savedAreas,
+    }.toList()..sort();
+    final selectedProfessionalAreas = <String>{...savedAreas};
     final savedModality = profile['modality']?.toString();
     String? selectedModality =
         modalityOptions.contains(savedModality) ? savedModality : null;
@@ -2883,6 +2906,25 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
                 F(skillsController, 'Habilidades (separadas por comas)', max: 3),
                 F(projectsController, 'Proyectos relevantes (uno por línea)', max: 3),
                 F(certificationsController, 'Certificaciones o cursos (uno por línea)', max: 3),
+                const SizedBox(height: 12),
+                const Align(alignment: Alignment.centerLeft, child: Text('Áreas profesionales de interés (puedes elegir varias)', style: TextStyle(fontWeight: FontWeight.w700))),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: professionalAreaOptions.map((area) => FilterChip(
+                    label: Text(area),
+                    selected: selectedProfessionalAreas.contains(area),
+                    onSelected: (selected) => setDialogState(() {
+                      if (selected) {
+                        if (selectedProfessionalAreas.length < 12) selectedProfessionalAreas.add(area);
+                      } else {
+                        selectedProfessionalAreas.remove(area);
+                      }
+                    }),
+                  )).toList(),
+                ),
+                const Align(alignment: Alignment.centerLeft, child: Text('Selecciona hasta 12 áreas. Estas preferencias amplían las ofertas que podemos recomendarte; no reemplazan tu carrera ni tu experiencia.', style: TextStyle(color: muted, fontSize: 11))),
                 const SizedBox(height: 4),
                 const Text(
                   'Estos datos, junto con las palabras clave de tu CV, nos ayudan a mostrar ofertas adecuadas a tu perfil.',
@@ -2964,6 +3006,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'skills': skillsController.text.split(',').map((skill) => skill.trim()).where((skill) => skill.isNotEmpty).take(40).toList(),
           'projects': projectsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
           'certifications': certificationsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
+          'professionalAreas': selectedProfessionalAreas.toList(),
           'location': selectedLocation,
           'modality': selectedModality,
         });
