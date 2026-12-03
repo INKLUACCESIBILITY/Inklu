@@ -216,3 +216,81 @@ test('usa carrera y habilidades del perfil aunque el CV aún no haya sido analiz
   const results = recommendJobsForUser(profileOnlyCandidate, [medical, tech]);
   assert.deepEqual(results.map(item => item._id), ['job-systems']);
 });
+
+test('permite recomendar ofertas de varias áreas profesionales seleccionadas', () => {
+  const multiAreaCandidate = {
+    profile: {
+      education: 'Administración',
+      professionalAreas: ['Administración', 'Ingeniería Civil'],
+      experience: 0,
+      skills: [],
+      location: '',
+      modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const adminJob = job({
+    _id: 'job-admin',
+    title: 'Asistente administrativo',
+    description: 'Apoyo en gestión documental y coordinación.',
+    category: 'Administración',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const civilJob = job({
+    _id: 'job-civil',
+    title: 'Asistente de ingeniería civil',
+    description: 'Apoyo en obras civiles, estructuras y planos BIM.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const unrelatedJob = job({
+    _id: 'job-health-multi',
+    title: 'Enfermero clínico',
+    description: 'Atención de pacientes en clínica.',
+    category: 'Salud',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(multiAreaCandidate, [adminJob, civilJob, unrelatedJob]);
+  assert.deepEqual(results.map(item => item._id).sort(), ['job-admin', 'job-civil']);
+});
+
+test('reconoce especialidades de ingeniería industrial y telecomunicaciones', () => {
+  const engineeringCandidate = {
+    profile: {
+      education: 'Ingeniería Industrial',
+      experience: 0,
+      skills: ['Lean manufacturing'],
+      location: '',
+      modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const industrialJob = job({
+    _id: 'job-industrial',
+    title: 'Analista de procesos industriales',
+    description: 'Mejora continua y operaciones industriales.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const telecomJob = job({
+    _id: 'job-telecom',
+    title: 'Ingeniero de telecomunicaciones',
+    description: 'Redes de telecomunicaciones y fibra óptica.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(engineeringCandidate, [industrialJob, telecomJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-industrial']);
+});
