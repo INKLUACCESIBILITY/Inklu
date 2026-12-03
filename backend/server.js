@@ -1470,7 +1470,7 @@ app.post('/api/company/jobs', auth, async (req, res) => {
       const index = Number(raw);
       return Number.isInteger(index) && index >= 0 && index < options.length ? options[index] : '';
     };
-    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones', 'Otro'];
+    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones'];
     const modalityOptions = ['Remoto', 'Híbrido', 'Presencial'];
     const contractOptions = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
     const rawSkills = Array.isArray(requiredSkills) ? requiredSkills : String(requiredSkills || '').split(',');
