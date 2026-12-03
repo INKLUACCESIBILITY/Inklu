@@ -150,7 +150,10 @@ function recommendJobsForUser(user, jobs) {
   const certifications = Array.isArray(user.profile?.certifications) ? user.profile.certifications : [];
   const cvCareerTerms = cvKeywords.slice(0, 25).map(item => item.term || '');
 
-  const profileText = [education, professionalSummary, ...projects, ...certifications, ...skills, ...cvCareerTerms]
+  const professionalAreas = Array.isArray(user.profile?.professionalAreas)
+    ? user.profile.professionalAreas.map(value => String(value || '').trim()).filter(Boolean)
+    : [];
+  const profileText = [education, ...professionalAreas, professionalSummary, ...projects, ...certifications, ...skills, ...cvCareerTerms]
     .filter(Boolean).join(' ');
   const profileKeywords = keywordCounts(profileText, 100);
   const mergedCandidateKeywords = new Map();
@@ -177,15 +180,26 @@ function recommendJobsForUser(user, jobs) {
     { key: 'logistica', signals: ['logistica', 'inventario', 'almacen', 'cadena de suministro', 'transporte', 'distribucion', 'compras'] },
     { key: 'marketing', signals: ['marketing', 'publicidad', 'comunicacion', 'redes sociales', 'contenido', 'seo', 'community manager'] },
     { key: 'atencion', signals: ['atencion al cliente', 'servicio al cliente', 'ventas', 'soporte al cliente', 'mesa de ayuda', 'help desk', 'call center'] },
-    { key: 'proyectos', signals: ['gestion de proyectos', 'project management', 'scrum', 'agile', 'coordinador de proyectos'] }
+    { key: 'proyectos', signals: ['gestion de proyectos', 'project management', 'scrum', 'agile', 'coordinador de proyectos'] },
+    { key: 'ingenieria_civil', signals: ['ingenieria civil', 'ingeniero civil', 'ingeniera civil', 'construccion', 'obras civiles', 'estructuras', 'geotecnia', 'hidraulica', 'sanitaria', 'autocad civil', 'bim'] },
+    { key: 'ingenieria_industrial', signals: ['ingenieria industrial', 'ingeniero industrial', 'ingeniera industrial', 'procesos industriales', 'mejora continua', 'lean manufacturing', 'produccion industrial', 'operaciones industriales'] },
+    { key: 'ingenieria_mecanica', signals: ['ingenieria mecanica', 'ingeniero mecanico', 'ingeniera mecanica', 'mantenimiento industrial', 'termodinamica', 'maquinaria industrial', 'diseno mecanico'] },
+    { key: 'ingenieria_electrica', signals: ['ingenieria electrica', 'ingeniero electrico', 'ingeniera electrica', 'electrotecnia', 'instalaciones electricas', 'potencia electrica', 'automatizacion industrial', 'control industrial'] },
+    { key: 'ingenieria_ambiental', signals: ['ingenieria ambiental', 'ingeniero ambiental', 'ingeniera ambiental', 'gestion ambiental', 'impacto ambiental', 'tratamiento de aguas', 'residuos solidos'] },
+    { key: 'ingenieria_quimica', signals: ['ingenieria quimica', 'ingeniero quimico', 'ingeniera quimica', 'procesos quimicos', 'operaciones unitarias', 'laboratorio quimico'] },
+    { key: 'ingenieria_minas', signals: ['ingenieria de minas', 'ingeniero de minas', 'ingeniera de minas', 'mineria', 'geologia minera', 'operaciones mineras', 'seguridad minera'] },
+    { key: 'ingenieria_biomedica', signals: ['ingenieria biomedica', 'ingeniero biomedico', 'ingeniera biomedica', 'tecnologia medica', 'equipos biomedicos'] },
+    { key: 'telecomunicaciones', signals: ['ingenieria de telecomunicaciones', 'telecomunicaciones', 'redes de telecomunicaciones', 'radiofrecuencia', 'fibra optica'] }
   ];
 
   const educationText = normalizeText(education);
   const educationGroups = new Set(careerGroups.filter(group => group.signals.some(signal => educationText.includes(normalizeText(signal)))).map(group => group.key));
   const candidateCareerText = normalizeText(profileText);
-  const candidateGroups = educationGroups.size > 0
-    ? educationGroups
-    : new Set(careerGroups.filter(group => group.signals.some(signal => candidateCareerText.includes(normalizeText(signal)))).map(group => group.key));
+  const profileGroups = new Set(careerGroups.filter(group => group.signals.some(signal => candidateCareerText.includes(normalizeText(signal)))).map(group => group.key));
+  const selectedAreaText = normalizeText(professionalAreas.join(' '));
+  const selectedAreaGroups = new Set(careerGroups.filter(group => group.signals.some(signal => selectedAreaText.includes(normalizeText(signal)))).map(group => group.key));
+  const inferredGroups = educationGroups.size > 0 ? educationGroups : profileGroups;
+  const candidateGroups = new Set([...inferredGroups, ...selectedAreaGroups]);
 
   // Tecnología de la información también abarca análisis de datos y gestión
   // de proyectos tecnológicos; se consideran áreas afines, no profesiones ajenas.
