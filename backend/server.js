@@ -1424,7 +1424,25 @@ app.get('/api/jobs', auth, async (req, res) => {
   }
 });
 app.get('/api/company/jobs', auth, async (req, res) => { const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 }); res.json(jobs); });
-app.get('/api/company/my-jobs', auth, async (req, res) => { if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden consultar sus ofertas.' }); const jobs = await Job.find({ companyId: req.user._id }).sort({ createdAt: -1 }); res.json(jobs); });
+app.get('/api/company/my-jobs', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden consultar sus ofertas.' });
+    const jobs = await Job.find({ companyId: req.user._id }).sort({ createdAt: -1 });
+    if (!jobs.length) return res.json([]);
+    const counts = await Application.aggregate([
+      { $match: { jobId: { $in: jobs.map(job => job._id) }, status: { $ne: 'Retirada por candidato' } } },
+      { $group: { _id: '$jobId', count: { $sum: 1 } } }
+    ]);
+    const countByJob = new Map(counts.map(item => [String(item._id), item.count]));
+    return res.json(jobs.map(job => ({
+      ...job.toObject(),
+      applicantCount: countByJob.get(String(job._id)) || 0
+    })));
+  } catch (error) {
+    console.error('Error consultando ofertas de la empresa:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar tus ofertas.' });
+  }
+});
 app.patch('/api/company/jobs/:jobId/status', auth, async (req, res) => {
   try {
     if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden actualizar sus ofertas.' });
