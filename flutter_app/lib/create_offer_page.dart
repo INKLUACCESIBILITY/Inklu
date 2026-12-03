@@ -33,7 +33,7 @@ class _CreateOfferPageState extends State<CreateOfferPage> {
   final location = TextEditingController(text: 'Lima, Perú');
 
   static const modalities = ['Remoto', 'Híbrido', 'Presencial'];
-  static const categories = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones', 'Otro'];
+  static const categories = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones'];
   static const contracts = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
 
   String modality = 'Remoto';
