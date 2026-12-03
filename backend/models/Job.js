@@ -33,4 +33,7 @@ const JobSchema = new mongoose.Schema({
   isDemo: { type: Boolean, default: false, index: true }
 }, { timestamps: true });
 
+JobSchema.index({ active: 1, createdAt: -1 });
+JobSchema.index({ companyId: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Job', JobSchema);
