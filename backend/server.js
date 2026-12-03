@@ -1176,8 +1176,7 @@ app.get('/api/recommendations', auth, async (req, res) => {
     }
     const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 });
     const recommendations = recommendJobsForUser(candidate, jobs);
-    const candidateState = await User.findById(req.user._id).select('dismissedJobs').lean();
-    const dismissedIds = new Set((candidateState?.dismissedJobs || []).map(id => String(id)));
+    const dismissedIds = new Set((req.user.dismissedJobs || []).map(id => String(id)));
     const visibleRecommendations = recommendations.filter(job => !dismissedIds.has(String(job._id)));
     res.json({
       engine: 'skill-match-mvp',
@@ -1185,7 +1184,7 @@ app.get('/api/recommendations', auth, async (req, res) => {
       recommendations: visibleRecommendations,
       message: visibleRecommendations.length
         ? 'Ofertas filtradas y ordenadas por carrera, palabras clave del CV, habilidades y experiencia requerida.'
-        : 'No encontramos ofertas suficientemente relacionadas con tu CV y experiencia. Completa tu formación y años de experiencia en tu perfil, o mejora el CV.'
+        : 'No encontramos ofertas suficientemente relacionadas con tu perfil. Completa tu formación, áreas profesionales y experiencia para mejorar las recomendaciones.'
     });
   } catch (e) {
     res.status(e.statusCode || 500).json({ message: e.statusCode ? e.message : 'No se pudieron calcular las recomendaciones.' });
