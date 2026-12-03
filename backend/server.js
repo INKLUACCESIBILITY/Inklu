@@ -300,13 +300,7 @@ async function analyzeCandidateCv(user) {
     error.statusCode = 403;
     throw error;
   }
-  if (!user.cv?.data?.length) {
-    const error = new Error('Primero debes subir un CV desde tu perfil.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const uploadedAt = user.cv.uploadedAt ? new Date(user.cv.uploadedAt) : new Date();
+  const uploadedAt = user.cv?.uploadedAt ? new Date(user.cv.uploadedAt) : new Date();
   const cached = user.cvAnalysis;
   if (
     cached?.sourceUploadedAt &&
@@ -319,6 +313,12 @@ async function analyzeCandidateCv(user) {
       analyzedAt: cached.analyzedAt,
       cached: true
     };
+  }
+
+  if (!user.cv?.data?.length) {
+    const error = new Error('Primero debes subir un CV desde tu perfil.');
+    error.statusCode = 400;
+    throw error;
   }
 
   const buffer = Buffer.from(user.cv.data);
@@ -945,14 +945,15 @@ app.patch('/api/profile/me', auth, async (req, res) => {
         updates['profile.experience'] = years;
       }
 
-      for (const key of ['skills', 'projects', 'certifications']) {
+      for (const key of ['skills', 'projects', 'certifications', 'professionalAreas']) {
         if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
         const raw = Array.isArray(body[key]) ? body[key] : String(body[key] || '').split(/[,\n]/);
-        const limit = key === 'skills' ? 40 : 20;
-        updates[`profile.${key}`] = raw
-          .map(item => String(item ?? '').trim().slice(0, 180))
-          .filter(Boolean)
-          .slice(0, limit);
+        const limits = { skills: 40, projects: 20, certifications: 20, professionalAreas: 12 };
+        const maxLength = key === 'professionalAreas' ? 100 : 180;
+        updates[`profile.${key}`] = [...new Set(raw
+          .map(item => String(item ?? '').trim().slice(0, maxLength))
+          .filter(Boolean))]
+          .slice(0, limits[key]);
       }
 
       if (Object.prototype.hasOwnProperty.call(body, 'languages')) {
@@ -1163,9 +1164,15 @@ app.patch('/api/notifications/:id/read', auth, async (req, res) => {
 app.get('/api/recommendations', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Las recomendaciones están disponibles para candidatos.' });
-    const analysis = await analyzeCandidateCv(req.user);
+    const uploadedAt = req.user.cv?.uploadedAt ? new Date(req.user.cv.uploadedAt).getTime() : 0;
+    const cachedAt = req.user.cvAnalysis?.sourceUploadedAt ? new Date(req.user.cvAnalysis.sourceUploadedAt).getTime() : 0;
+    let candidate = req.user;
+    if (!uploadedAt || !cachedAt || uploadedAt !== cachedAt) {
+      candidate = await User.findById(req.user._id).select('+cv.data');
+    }
+    const analysis = await analyzeCandidateCv(candidate);
     const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 });
-    const recommendations = recommendJobsForUser(req.user, jobs);
+    const recommendations = recommendJobsForUser(candidate, jobs);
     const candidateState = await User.findById(req.user._id).select('dismissedJobs').lean();
     const dismissedIds = new Set((candidateState?.dismissedJobs || []).map(id => String(id)));
     const visibleRecommendations = recommendations.filter(job => !dismissedIds.has(String(job._id)));
@@ -1359,9 +1366,10 @@ app.get('/api/jobs', auth, async (req, res) => {
     const category = clean(req.query.category);
     const withAccessibility = String(req.query.withAccessibility || '').toLowerCase() === 'true';
     const filter = { active: true };
+    const andFilters = [];
 
     if (withAccessibility) {
-      filter.$or = [
+      andFilters.push({ $or: [
         { accessibilityDetails: { $exists: true, $ne: '' } },
         { 'accessibility.remote': true },
         { 'accessibility.hybrid': true },
@@ -1375,7 +1383,7 @@ app.get('/api/jobs', auth, async (req, res) => {
         { 'accessibility.transportationSupport': true },
         { 'accessibility.interpreter': true },
         { 'accessibility.notes': { $exists: true, $ne: '' } }
-      ];
+      ] });
     }
 
     if (q) {
@@ -1389,8 +1397,9 @@ app.get('/api/jobs', auth, async (req, res) => {
         { preferredSkills: regex }
       ];
       if (companies.length) alternatives.push({ companyId: { $in: companies.map(company => company._id) } });
-      filter.$or = alternatives;
+      andFilters.push({ $or: alternatives });
     }
+    if (andFilters.length) filter.$and = andFilters;
     if (location) filter.location = new RegExp(escapeRegex(location), 'i');
     if (modality) filter.modality = new RegExp('^' + escapeRegex(modality) + '$', 'i');
     if (contractType) filter.contractType = new RegExp('^' + escapeRegex(contractType) + '$', 'i');
