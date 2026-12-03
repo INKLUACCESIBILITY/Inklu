@@ -1167,10 +1167,13 @@ app.get('/api/recommendations', auth, async (req, res) => {
     const uploadedAt = req.user.cv?.uploadedAt ? new Date(req.user.cv.uploadedAt).getTime() : 0;
     const cachedAt = req.user.cvAnalysis?.sourceUploadedAt ? new Date(req.user.cvAnalysis.sourceUploadedAt).getTime() : 0;
     let candidate = req.user;
-    if (!uploadedAt || !cachedAt || uploadedAt !== cachedAt) {
+    let analysis = { skills: req.user.cvAnalysis?.skills || [], keywords: req.user.cvAnalysis?.keywords || [], cached: true };
+    if (uploadedAt && (!cachedAt || uploadedAt !== cachedAt)) {
       candidate = await User.findById(req.user._id).select('+cv.data');
+      analysis = await analyzeCandidateCv(candidate);
+    } else if (uploadedAt && cachedAt === uploadedAt) {
+      analysis = await analyzeCandidateCv(candidate);
     }
-    const analysis = await analyzeCandidateCv(candidate);
     const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 });
     const recommendations = recommendJobsForUser(candidate, jobs);
     const candidateState = await User.findById(req.user._id).select('dismissedJobs').lean();
@@ -1449,7 +1452,7 @@ app.post('/api/company/jobs', auth, async (req, res) => {
       const index = Number(raw);
       return Number.isInteger(index) && index >= 0 && index < options.length ? options[index] : '';
     };
-    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro'];
+    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones', 'Otro'];
     const modalityOptions = ['Remoto', 'Híbrido', 'Presencial'];
     const contractOptions = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
     const rawSkills = Array.isArray(requiredSkills) ? requiredSkills : String(requiredSkills || '').split(',');
