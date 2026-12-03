@@ -3878,6 +3878,15 @@ class _CompanyOfferCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5F5A77), fontSize: 12, height: 1.35)),
             ],
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.people_outline, size: 16, color: muted),
+              const SizedBox(width: 6),
+              Text(
+                '${(job['applicantCount'] as num?)?.toInt() ?? 0} postulante(s)',
+                style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ]),
             const SizedBox(height: 8),
             Row(
               children: [
