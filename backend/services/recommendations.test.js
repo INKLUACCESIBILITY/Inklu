@@ -259,6 +259,7 @@ test('permite recomendar ofertas de varias áreas profesionales seleccionadas', 
 
   const results = recommendJobsForUser(multiAreaCandidate, [adminJob, civilJob, unrelatedJob]);
   assert.deepEqual(results.map(item => item._id).sort(), ['job-admin', 'job-civil']);
+  assert.equal(results.find(item => item._id === 'job-civil').professionalArea, 'Ingeniería Civil');
 });
 
 test('reconoce especialidades de ingeniería industrial y telecomunicaciones', () => {
