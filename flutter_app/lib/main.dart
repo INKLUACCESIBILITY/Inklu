@@ -2868,17 +2868,56 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
     final savedAreas = profile['professionalAreas'] is List
         ? (profile['professionalAreas'] as List).map((item) => item.toString()).where((item) => item.trim().isNotEmpty).toSet()
         : <String>{};
+    // Catálogo amplio y editable: cubre las principales familias de carreras
+    // universitarias y técnicas. La opción de texto libre permite registrar
+    // cualquier carrera nueva o no incluida en esta lista.
+    const professionalAreaCatalog = <String>[
+      'Administración', 'Administración de Empresas', 'Administración Pública',
+      'Administración de Negocios Internacionales', 'Administración Hotelera',
+      'Administración Turística', 'Agronomía', 'Antropología', 'Arqueología',
+      'Arquitectura', 'Artes Escénicas', 'Artes Plásticas', 'Astronomía',
+      'Bibliotecología', 'Biología', 'Biotecnología', 'Ciencia de Datos',
+      'Ciencia Política', 'Ciencias de la Comunicación', 'Ciencias de la Computación',
+      'Comercio Exterior', 'Computación e Informática', 'Contabilidad',
+      'Criminalística', 'Derecho', 'Diseño de Interiores', 'Diseño Gráfico',
+      'Diseño Industrial', 'Diseño de Modas', 'Diseño UX/UI', 'Economía',
+      'Educación Inicial', 'Educación Primaria', 'Educación Secundaria',
+      'Educación Especial', 'Educación Física', 'Educación Artística',
+      'Enfermería', 'Estadística', 'Farmacia y Bioquímica', 'Filosofía',
+      'Física', 'Geografía', 'Geología', 'Gestión de Recursos Humanos',
+      'Historia', 'Ingeniería Aeronáutica', 'Ingeniería Agrícola',
+      'Ingeniería Agroindustrial', 'Ingeniería Ambiental', 'Ingeniería Biomédica',
+      'Ingeniería Civil', 'Ingeniería Comercial', 'Ingeniería de Alimentos',
+      'Ingeniería de Minas', 'Ingeniería de Petróleo y Gas', 'Ingeniería de Sistemas',
+      'Ingeniería de Software', 'Ingeniería de Telecomunicaciones',
+      'Ingeniería Económica', 'Ingeniería Eléctrica', 'Ingeniería Electrónica',
+      'Ingeniería Empresarial', 'Ingeniería Estadística', 'Ingeniería Forestal',
+      'Ingeniería Geográfica', 'Ingeniería Geológica', 'Ingeniería Industrial',
+      'Ingeniería Informática', 'Ingeniería Mecatrónica', 'Ingeniería Mecánica',
+      'Ingeniería Metalúrgica', 'Ingeniería Naval', 'Ingeniería Pesquera',
+      'Ingeniería Química', 'Ingeniería Sanitaria', 'Ingeniería Textil',
+      'Lenguas y Literatura', 'Lingüística', 'Marketing', 'Matemática',
+      'Medicina Humana', 'Medicina Veterinaria', 'Meteorología',
+      'Negocios Internacionales', 'Nutrición y Dietética', 'Obstetricia',
+      'Odontología', 'Periodismo', 'Psicología', 'Psicología Organizacional',
+      'Química', 'Relaciones Internacionales', 'Sociología', 'Teología',
+      'Terapia Física y Rehabilitación', 'Terapia Ocupacional', 'Trabajo Social',
+      'Traducción e Interpretación', 'Turismo y Hotelería', 'Zootecnia',
+      'Análisis de Datos', 'Atención al Cliente', 'Ciberseguridad',
+      'Comunicaciones', 'Construcción Civil', 'Desarrollo de Software',
+      'Diseño Digital', 'Electricidad Industrial', 'Electrotecnia Industrial',
+      'Gestión Logística', 'Gestión Pública', 'Logística', 'Mecánica Automotriz',
+      'Marketing Digital', 'Producción Audiovisual', 'Redes y Comunicaciones',
+      'Seguridad y Salud en el Trabajo', 'Soporte Técnico', 'Tecnología Médica',
+      'Tecnología', 'Finanzas', 'Recursos Humanos',
+    ];
     final professionalAreaOptions = <String>{
-      'Tecnología', 'Ingeniería de Sistemas', 'Ingeniería de Software',
-      'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica',
-      'Ingeniería Eléctrica', 'Ingeniería Electrónica', 'Ingeniería Ambiental',
-      'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica',
-      'Telecomunicaciones', 'Administración', 'Finanzas', 'Contabilidad',
-      'Diseño UX/UI', 'Análisis de datos', 'Marketing', 'Logística',
-      'Salud', 'Educación', 'Atención al cliente',
+      ...professionalAreaCatalog,
       ...savedAreas,
     }.toList()..sort();
     final selectedProfessionalAreas = <String>{...savedAreas};
+    final customProfessionalAreasController = TextEditingController();
+    String professionalAreaQuery = '';
     final savedModality = profile['modality']?.toString();
     String? selectedModality =
         modalityOptions.contains(savedModality) ? savedModality : null;
@@ -2909,22 +2948,86 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
                 const SizedBox(height: 12),
                 const Align(alignment: Alignment.centerLeft, child: Text('Áreas profesionales de interés (puedes elegir varias)', style: TextStyle(fontWeight: FontWeight.w700))),
                 const SizedBox(height: 6),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Buscar carrera o área profesional',
+                    hintText: 'Ej. Derecho, Enfermería, Ingeniería...',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setDialogState(() => professionalAreaQuery = value.trim().toLowerCase()),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${selectedProfessionalAreas.length}/12 áreas seleccionadas',
+                    style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
                 Wrap(
                   spacing: 6,
                   runSpacing: 2,
-                  children: professionalAreaOptions.map((area) => FilterChip(
-                    label: Text(area),
-                    selected: selectedProfessionalAreas.contains(area),
-                    onSelected: (selected) => setDialogState(() {
-                      if (selected) {
-                        if (selectedProfessionalAreas.length < 12) selectedProfessionalAreas.add(area);
-                      } else {
-                        selectedProfessionalAreas.remove(area);
-                      }
-                    }),
-                  )).toList(),
+                  children: professionalAreaOptions
+                      .where((area) => area.toLowerCase().contains(professionalAreaQuery))
+                      .map((area) => FilterChip(
+                        label: Text(area),
+                        selected: selectedProfessionalAreas.contains(area),
+                        onSelected: (selected) => setDialogState(() {
+                          if (selected) {
+                            if (selectedProfessionalAreas.length < 12) {
+                              selectedProfessionalAreas.add(area);
+                            } else {
+                              toast('Puedes seleccionar como máximo 12 áreas.');
+                            }
+                          } else {
+                            selectedProfessionalAreas.remove(area);
+                          }
+                        }),
+                      )).toList(),
                 ),
-                const Align(alignment: Alignment.centerLeft, child: Text('Selecciona hasta 12 áreas. Estas preferencias amplían las ofertas que podemos recomendarte; no reemplazan tu carrera ni tu experiencia.', style: TextStyle(color: muted, fontSize: 11))),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: customProfessionalAreasController,
+                  decoration: const InputDecoration(
+                    labelText: '¿No encuentras tu carrera?',
+                    hintText: 'Escribe otra carrera o especialidad',
+                    helperText: 'Puedes agregar una carrera que no aparezca en el catálogo.',
+                    prefixIcon: Icon(Icons.add_circle_outline),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  onSubmitted: (value) {
+                    final area = value.trim();
+                    if (area.isEmpty) return;
+                    setDialogState(() {
+                      if (selectedProfessionalAreas.length < 12) {
+                        selectedProfessionalAreas.add(area);
+                        customProfessionalAreasController.clear();
+                      } else {
+                        toast('Puedes seleccionar como máximo 12 áreas.');
+                      }
+                    });
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      final area = customProfessionalAreasController.text.trim();
+                      if (area.isEmpty) return;
+                      setDialogState(() {
+                        if (selectedProfessionalAreas.length < 12) {
+                          selectedProfessionalAreas.add(area);
+                          customProfessionalAreasController.clear();
+                        } else {
+                          toast('Puedes seleccionar como máximo 12 áreas.');
+                        }
+                      });
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar carrera'),
+                  ),
+                ),
+                const Align(alignment: Alignment.centerLeft, child: Text('Selecciona hasta 12 áreas. El catálogo se puede ampliar y también puedes escribir cualquier carrera que no encuentres.', style: TextStyle(color: muted, fontSize: 11))),
                 const SizedBox(height: 4),
                 const Text(
                   'Estos datos, junto con las palabras clave de tu CV, nos ayudan a mostrar ofertas adecuadas a tu perfil.',
@@ -2989,6 +3092,8 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       ),
     );
 
+    customProfessionalAreasController.dispose();
+
     if (ok == true) {
       setState(() => saving = true);
       try {
@@ -3001,6 +3106,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'complementaryEducation': complementaryEducation.text.trim(),
           'languages': languagesController.text.split('\n').map((line) => line.split('|')).where((parts) => parts.isNotEmpty && parts.first.trim().isNotEmpty).map((parts) => {'name': parts.first.trim(), 'level': parts.length > 1 && ['Básico', 'Intermedio', 'Avanzado', 'Nativo'].contains(parts[1].trim()) ? parts[1].trim() : 'Básico'}).take(20).toList(),
           'workExperience': workExperienceController.text.split('\n').map((line) => line.split('|')).where((parts) => parts.length >= 2 && (parts[0].trim().isNotEmpty || parts[1].trim().isNotEmpty)).map((parts) => {'company': parts[0].trim(), 'position': parts.length > 1 ? parts[1].trim() : '', 'startDate': parts.length > 2 ? parts[2].trim() : '', 'endDate': parts.length > 3 ? parts[3].trim() : '', 'functions': parts.length > 4 ? parts.sublist(4).join('|').trim() : ''}).take(20).toList(),
+          'professionalAreas': selectedProfessionalAreas.toList()..sort(),
           'professionalSummary': professionalSummary.text.trim(),
           'experience': int.tryParse(experience.text.trim()) ?? 0,
           'skills': skillsController.text.split(',').map((skill) => skill.trim()).where((skill) => skill.isNotEmpty).take(40).toList(),
