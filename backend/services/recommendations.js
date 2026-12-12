@@ -42,6 +42,17 @@ const CAREER_GROUP_LABELS = {
   datos: 'Análisis de datos', salud: 'Salud', educacion: 'Educación',
   logistica: 'Logística', marketing: 'Marketing', atencion: 'Atención al cliente',
   proyectos: 'Gestión de proyectos',
+  derecho: 'Derecho y ciencias jurídicas',
+  psicologia: 'Psicología',
+  ciencias_sociales: 'Ciencias sociales',
+  ciencias_naturales: 'Ciencias naturales',
+  arquitectura: 'Arquitectura y urbanismo',
+  artes: 'Artes y diseño',
+  comunicacion: 'Comunicación y medios',
+  turismo: 'Turismo y hotelería',
+  agropecuaria: 'Ciencias agropecuarias',
+  veterinaria: 'Medicina veterinaria',
+  humanidades: 'Humanidades y lenguas',
   ingenieria_civil: 'Ingeniería Civil',
   ingenieria_industrial: 'Ingeniería Industrial',
   ingenieria_mecanica: 'Ingeniería Mecánica',
@@ -190,6 +201,17 @@ function recommendJobsForUser(user, jobs) {
     { key: 'marketing', signals: ['marketing', 'publicidad', 'comunicacion', 'redes sociales', 'contenido', 'seo', 'community manager'] },
     { key: 'atencion', signals: ['atencion al cliente', 'servicio al cliente', 'ventas', 'soporte al cliente', 'mesa de ayuda', 'help desk', 'call center'] },
     { key: 'proyectos', signals: ['gestion de proyectos', 'project management', 'scrum', 'agile', 'coordinador de proyectos'] },
+    { key: 'derecho', signals: ['derecho', 'abogacia', 'abogado', 'abogada', 'juridico', 'juridica', 'legal', 'legislacion', 'asesoria legal', 'derecho corporativo', 'derecho laboral', 'derecho penal', 'derecho civil', 'derecho administrativo', 'notaria', 'notarial', 'compliance'] },
+    { key: 'psicologia', signals: ['psicologia', 'psicologo', 'psicologa', 'psicoterapia', 'psicopedagogia', 'salud mental', 'terapia psicologica', 'psicologia organizacional', 'seleccion por competencias'] },
+    { key: 'ciencias_sociales', signals: ['sociologia', 'antropologia', 'trabajo social', 'ciencia politica', 'relaciones internacionales', 'geografia', 'historia', 'desarrollo social', 'intervencion social', 'politicas publicas'] },
+    { key: 'ciencias_naturales', signals: ['biologia', 'quimica', 'fisica', 'matematica', 'estadistica', 'geologia', 'astronomia', 'biotecnologia', 'microbiologia', 'laboratorio cientifico', 'investigacion cientifica'] },
+    { key: 'arquitectura', signals: ['arquitectura', 'arquitecto', 'arquitecta', 'urbanismo', 'diseno arquitectonico', 'paisajismo', 'interiorismo', 'autocad', 'revit', 'bim'] },
+    { key: 'artes', signals: ['artes', 'arte', 'artista', 'diseno grafico', 'diseno industrial', 'diseno de modas', 'diseno de interiores', 'ilustracion', 'animacion', 'produccion audiovisual', 'fotografia', 'musica', 'teatro', 'danza'] },
+    { key: 'comunicacion', signals: ['comunicacion', 'periodismo', 'publicidad', 'relaciones publicas', 'comunicacion audiovisual', 'comunicacion corporativa', 'redaccion', 'prensa', 'medios digitales', 'produccion de contenidos'] },
+    { key: 'turismo', signals: ['turismo', 'hoteleria', 'hotel', 'hospitalidad', 'agencia de viajes', 'guia turistico', 'gestion hotelera', 'gastronomia', 'restaurante', 'cocina profesional'] },
+    { key: 'agropecuaria', signals: ['agronomia', 'agricultura', 'agroindustria', 'agropecuaria', 'ingenieria agricola', 'ingenieria forestal', 'zootecnia', 'acuicultura', 'pesqueria', 'recursos naturales', 'produccion animal', 'produccion vegetal'] },
+    { key: 'veterinaria', signals: ['medicina veterinaria', 'veterinaria', 'veterinario', 'veterinaria y zootecnia', 'salud animal', 'clinica veterinaria'] },
+    { key: 'humanidades', signals: ['filosofia', 'literatura', 'linguistica', 'traduccion', 'interpretacion', 'idiomas', 'lenguas', 'teologia', 'bibliotecologia', 'educacion linguistica'] },
     { key: 'ingenieria_civil', signals: ['ingenieria civil', 'ingeniero civil', 'ingeniera civil', 'construccion', 'obras civiles', 'estructuras', 'geotecnia', 'hidraulica', 'sanitaria', 'autocad civil', 'bim'] },
     { key: 'ingenieria_industrial', signals: ['ingenieria industrial', 'ingeniero industrial', 'ingeniera industrial', 'procesos industriales', 'mejora continua', 'lean manufacturing', 'produccion industrial', 'operaciones industriales'] },
     { key: 'ingenieria_mecanica', signals: ['ingenieria mecanica', 'ingeniero mecanico', 'ingeniera mecanica', 'mantenimiento industrial', 'termodinamica', 'maquinaria industrial', 'diseno mecanico'] },
@@ -267,8 +289,16 @@ function recommendJobsForUser(user, jobs) {
     const matchedCareerTerms = keywords.filter(item => careerTerms.has(item.term)).sort((a, b) => b.count - a.count).slice(0, 5).map(item => item.term);
     const careerCategoryMatch = jobGroups.some(group => candidateGroups.has(group));
     const hasSpecificRequiredSkillMatch = matchedRequired.some(skill => !GENERIC_SKILL_TERMS.has(normalizeText(skill)));
-    const hasProfessionMismatch = candidateGroups.size > 0 && jobGroups.length > 0 && !careerCategoryMatch;
-    const lacksCareerContextForSpecializedJob = candidateGroups.size === 0 && jobGroups.length > 0 && !hasSpecificRequiredSkillMatch;
+    // Para carreras nuevas o todavía no clasificadas, permitimos que el
+    // contenido del CV/perfil establezca afinidad directa con la oferta.
+    // No bloqueamos una profesión solo porque aún no tenga grupo predefinido.
+    const hasDirectProfessionalEvidence =
+      sharedKeywords.length >= 2 ||
+      matchedCareerTerms.length >= 2 ||
+      hasSpecificRequiredSkillMatch ||
+      (matchedSkills.length > 0 && sharedKeywords.length > 0);
+    const hasProfessionMismatch = candidateGroups.size > 0 && jobGroups.length > 0 && !careerCategoryMatch && !hasDirectProfessionalEvidence;
+    const lacksCareerContextForSpecializedJob = candidateGroups.size === 0 && jobGroups.length > 0 && !hasSpecificRequiredSkillMatch && !hasDirectProfessionalEvidence;
     const hasCareerGroupConflict = hasProfessionMismatch || lacksCareerContextForSpecializedJob;
 
     const similarity = tfidfCosineSimilarity(candidateKeywords, keywords, documentFrequency, Math.max(jobDocuments.length, 1));
