@@ -41,7 +41,16 @@ const CAREER_GROUP_LABELS = {
   tecnologia: 'Tecnología', administracion: 'Administración', diseno: 'Diseño',
   datos: 'Análisis de datos', salud: 'Salud', educacion: 'Educación',
   logistica: 'Logística', marketing: 'Marketing', atencion: 'Atención al cliente',
-  proyectos: 'Gestión de proyectos'
+  proyectos: 'Gestión de proyectos',
+  ingenieria_civil: 'Ingeniería Civil',
+  ingenieria_industrial: 'Ingeniería Industrial',
+  ingenieria_mecanica: 'Ingeniería Mecánica',
+  ingenieria_electrica: 'Ingeniería Eléctrica',
+  ingenieria_ambiental: 'Ingeniería Ambiental',
+  ingenieria_quimica: 'Ingeniería Química',
+  ingenieria_minas: 'Ingeniería de Minas',
+  ingenieria_biomedica: 'Ingeniería Biomédica',
+  telecomunicaciones: 'Telecomunicaciones'
 };
 
 const CV_STOP_WORDS = new Set((
