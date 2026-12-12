@@ -295,3 +295,81 @@ test('reconoce especialidades de ingeniería industrial y telecomunicaciones', (
   const results = recommendJobsForUser(engineeringCandidate, [industrialJob, telecomJob]);
   assert.deepEqual(results.map(item => item._id), ['job-industrial']);
 });
+
+
+test('recomienda ofertas jurídicas a perfiles de Derecho', () => {
+  const lawCandidate = {
+    profile: {
+      education: 'Derecho',
+      professionalAreas: ['Derecho'],
+      professionalSummary: 'Formación en legislación, contratos y asesoría legal.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const legalJob = job({
+    _id: 'job-legal',
+    title: 'Asistente legal',
+    description: 'Apoyo en revisión de contratos, legislación y documentación jurídica.',
+    category: 'Derecho',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const unrelatedJob = job({
+    _id: 'job-nursing-law',
+    title: 'Técnico de enfermería',
+    description: 'Atención de pacientes y cuidados clínicos.',
+    category: 'Salud',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(lawCandidate, [unrelatedJob, legalJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-legal']);
+  assert.equal(results[0].professionalArea, 'Derecho y ciencias jurídicas');
+});
+
+test('recomienda ofertas de psicología sin mezclarlas con otras profesiones', () => {
+  const psychologyCandidate = {
+    profile: {
+      education: 'Psicología',
+      professionalAreas: ['Psicología'],
+      professionalSummary: 'Evaluación psicológica, entrevistas y salud mental.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const psychologyJob = job({
+    _id: 'job-psychology',
+    title: 'Asistente de psicología',
+    description: 'Apoyo en evaluación psicológica, entrevistas y bienestar emocional.',
+    category: 'Psicología',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(psychologyCandidate, [psychologyJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-psychology']);
+});
+
+test('permite afinidad por palabras del perfil para carreras nuevas aún no clasificadas', () => {
+  const customCandidate = {
+    profile: {
+      education: 'Gestión cultural',
+      professionalAreas: ['Gestión cultural'],
+      professionalSummary: 'Organización de proyectos culturales, patrimonio y producción de eventos.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const culturalJob = job({
+    _id: 'job-cultural',
+    title: 'Asistente de gestión cultural',
+    description: 'Coordinación de proyectos culturales, patrimonio y eventos.',
+    category: 'Cultura',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(customCandidate, [culturalJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-cultural']);
+});
