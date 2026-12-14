@@ -13,9 +13,18 @@ on:
       - 'backend/**'
       - '.github/workflows/backend-check.yml'
 
+permissions:
+  contents: read
+
+concurrency:
+  group: inklu-backend-check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend-check:
+    name: Backend syntax, tests and dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
