@@ -3678,7 +3678,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: loading || saving ? null : createAtsCv,
+            onPressed: !hasCv || loading || saving ? null : createAtsCv,
             icon: const Icon(Icons.description_outlined),
             label: const Text('Crear y descargar CV ATS (PDF)'),
           ),
