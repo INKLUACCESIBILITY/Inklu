@@ -300,13 +300,7 @@ async function analyzeCandidateCv(user) {
     error.statusCode = 403;
     throw error;
   }
-  if (!user.cv?.data?.length) {
-    const error = new Error('Primero debes subir un CV desde tu perfil.');
-    error.statusCode = 400;
-    throw error;
-  }
-
-  const uploadedAt = user.cv.uploadedAt ? new Date(user.cv.uploadedAt) : new Date();
+  const uploadedAt = user.cv?.uploadedAt ? new Date(user.cv.uploadedAt) : new Date();
   const cached = user.cvAnalysis;
   if (
     cached?.sourceUploadedAt &&
@@ -319,6 +313,12 @@ async function analyzeCandidateCv(user) {
       analyzedAt: cached.analyzedAt,
       cached: true
     };
+  }
+
+  if (!user.cv?.data?.length) {
+    const error = new Error('Primero debes subir un CV desde tu perfil.');
+    error.statusCode = 400;
+    throw error;
   }
 
   const buffer = Buffer.from(user.cv.data);
@@ -945,14 +945,15 @@ app.patch('/api/profile/me', auth, async (req, res) => {
         updates['profile.experience'] = years;
       }
 
-      for (const key of ['skills', 'projects', 'certifications']) {
+      for (const key of ['skills', 'projects', 'certifications', 'professionalAreas']) {
         if (!Object.prototype.hasOwnProperty.call(body, key)) continue;
         const raw = Array.isArray(body[key]) ? body[key] : String(body[key] || '').split(/[,\n]/);
-        const limit = key === 'skills' ? 40 : 20;
-        updates[`profile.${key}`] = raw
-          .map(item => String(item ?? '').trim().slice(0, 180))
-          .filter(Boolean)
-          .slice(0, limit);
+        const limits = { skills: 40, projects: 20, certifications: 20, professionalAreas: 12 };
+        const maxLength = key === 'professionalAreas' ? 100 : 180;
+        updates[`profile.${key}`] = [...new Set(raw
+          .map(item => String(item ?? '').trim().slice(0, maxLength))
+          .filter(Boolean))]
+          .slice(0, limits[key]);
       }
 
       if (Object.prototype.hasOwnProperty.call(body, 'languages')) {
@@ -1163,11 +1164,20 @@ app.patch('/api/notifications/:id/read', auth, async (req, res) => {
 app.get('/api/recommendations', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Las recomendaciones están disponibles para candidatos.' });
-    const analysis = await analyzeCandidateCv(req.user);
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para buscar empleo y recibir ofertas personalizadas, primero debes subir tu CV desde tu perfil.' });
+    const uploadedAt = req.user.cv?.uploadedAt ? new Date(req.user.cv.uploadedAt).getTime() : 0;
+    const cachedAt = req.user.cvAnalysis?.sourceUploadedAt ? new Date(req.user.cvAnalysis.sourceUploadedAt).getTime() : 0;
+    let candidate = req.user;
+    let analysis = { skills: req.user.cvAnalysis?.skills || [], keywords: req.user.cvAnalysis?.keywords || [], cached: true };
+    if (uploadedAt && (!cachedAt || uploadedAt !== cachedAt)) {
+      candidate = await User.findById(req.user._id).select('+cv.data');
+      analysis = await analyzeCandidateCv(candidate);
+    } else if (uploadedAt && cachedAt === uploadedAt) {
+      analysis = await analyzeCandidateCv(candidate);
+    }
     const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 });
-    const recommendations = recommendJobsForUser(req.user, jobs);
-    const candidateState = await User.findById(req.user._id).select('dismissedJobs').lean();
-    const dismissedIds = new Set((candidateState?.dismissedJobs || []).map(id => String(id)));
+    const recommendations = recommendJobsForUser(candidate, jobs);
+    const dismissedIds = new Set((req.user.dismissedJobs || []).map(id => String(id)));
     const visibleRecommendations = recommendations.filter(job => !dismissedIds.has(String(job._id)));
     res.json({
       engine: 'skill-match-mvp',
@@ -1175,7 +1185,7 @@ app.get('/api/recommendations', auth, async (req, res) => {
       recommendations: visibleRecommendations,
       message: visibleRecommendations.length
         ? 'Ofertas filtradas y ordenadas por carrera, palabras clave del CV, habilidades y experiencia requerida.'
-        : 'No encontramos ofertas suficientemente relacionadas con tu CV y experiencia. Completa tu formación y años de experiencia en tu perfil, o mejora el CV.'
+        : 'No encontramos ofertas suficientemente relacionadas con tu perfil. Completa tu formación, áreas profesionales y experiencia para mejorar las recomendaciones.'
     });
   } catch (e) {
     res.status(e.statusCode || 500).json({ message: e.statusCode ? e.message : 'No se pudieron calcular las recomendaciones.' });
@@ -1347,6 +1357,9 @@ app.delete('/api/jobs/saved-searches/:id', auth, async (req, res) => {
 
 app.get('/api/jobs', auth, async (req, res) => {
   try {
+    if (req.user.role === 'candidate' && !req.user.cv?.size) {
+      return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para buscar empleo necesitas subir tu CV. Súbelo desde tu perfil para ver ofertas adecuadas a tu experiencia.' });
+    }
     const clean = value => String(value || '').trim().slice(0, 100);
     const escapeRegex = value => value.split('').map(character => {
       const isMeta = '.^$*+?()[]{}|'.includes(character) || character.charCodeAt(0) === 92;
@@ -1359,9 +1372,10 @@ app.get('/api/jobs', auth, async (req, res) => {
     const category = clean(req.query.category);
     const withAccessibility = String(req.query.withAccessibility || '').toLowerCase() === 'true';
     const filter = { active: true };
+    const andFilters = [];
 
     if (withAccessibility) {
-      filter.$or = [
+      andFilters.push({ $or: [
         { accessibilityDetails: { $exists: true, $ne: '' } },
         { 'accessibility.remote': true },
         { 'accessibility.hybrid': true },
@@ -1375,7 +1389,7 @@ app.get('/api/jobs', auth, async (req, res) => {
         { 'accessibility.transportationSupport': true },
         { 'accessibility.interpreter': true },
         { 'accessibility.notes': { $exists: true, $ne: '' } }
-      ];
+      ] });
     }
 
     if (q) {
@@ -1389,8 +1403,9 @@ app.get('/api/jobs', auth, async (req, res) => {
         { preferredSkills: regex }
       ];
       if (companies.length) alternatives.push({ companyId: { $in: companies.map(company => company._id) } });
-      filter.$or = alternatives;
+      andFilters.push({ $or: alternatives });
     }
+    if (andFilters.length) filter.$and = andFilters;
     if (location) filter.location = new RegExp(escapeRegex(location), 'i');
     if (modality) filter.modality = new RegExp('^' + escapeRegex(modality) + '$', 'i');
     if (contractType) filter.contractType = new RegExp('^' + escapeRegex(contractType) + '$', 'i');
@@ -1412,7 +1427,25 @@ app.get('/api/jobs', auth, async (req, res) => {
   }
 });
 app.get('/api/company/jobs', auth, async (req, res) => { const jobs = await Job.find({ active: true }).populate('companyId', 'name companyProfile companyVerification').sort({ createdAt: -1 }); res.json(jobs); });
-app.get('/api/company/my-jobs', auth, async (req, res) => { if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden consultar sus ofertas.' }); const jobs = await Job.find({ companyId: req.user._id }).sort({ createdAt: -1 }); res.json(jobs); });
+app.get('/api/company/my-jobs', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden consultar sus ofertas.' });
+    const jobs = await Job.find({ companyId: req.user._id }).sort({ createdAt: -1 });
+    if (!jobs.length) return res.json([]);
+    const counts = await Application.aggregate([
+      { $match: { jobId: { $in: jobs.map(job => job._id) }, status: { $ne: 'Retirada por candidato' } } },
+      { $group: { _id: '$jobId', count: { $sum: 1 } } }
+    ]);
+    const countByJob = new Map(counts.map(item => [String(item._id), item.count]));
+    return res.json(jobs.map(job => ({
+      ...job.toObject(),
+      applicantCount: countByJob.get(String(job._id)) || 0
+    })));
+  } catch (error) {
+    console.error('Error consultando ofertas de la empresa:', error);
+    return res.status(500).json({ message: 'No se pudieron consultar tus ofertas.' });
+  }
+});
 app.patch('/api/company/jobs/:jobId/status', auth, async (req, res) => {
   try {
     if (req.user.role !== 'company') return res.status(403).json({ message: 'Solo las empresas pueden actualizar sus ofertas.' });
@@ -1440,7 +1473,7 @@ app.post('/api/company/jobs', auth, async (req, res) => {
       const index = Number(raw);
       return Number.isInteger(index) && index >= 0 && index < options.length ? options[index] : '';
     };
-    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro'];
+    const categoryOptions = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro', 'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química', 'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones'];
     const modalityOptions = ['Remoto', 'Híbrido', 'Presencial'];
     const contractOptions = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
     const rawSkills = Array.isArray(requiredSkills) ? requiredSkills : String(requiredSkills || '').split(',');
@@ -1588,6 +1621,7 @@ app.get('/api/applications/:id/cv', auth, async (req, res) => {
 app.post('/api/applications/cover-letter', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Solo los candidatos pueden generar cartas.' });
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Sube tu CV antes de preparar una postulación.' });
     if (!mongoose.isValidObjectId(req.body?.jobId)) return res.status(400).json({ message: 'Oferta no válida.' });
     const [candidate, job] = await Promise.all([
       User.findById(req.user._id).select('name profile cvAnalysis'),
@@ -1605,6 +1639,7 @@ app.post('/api/applications/cover-letter', auth, async (req, res) => {
 app.post('/api/applications', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Solo los candidatos pueden postularse.' });
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para postularte debes tener un CV subido a tu perfil.' });
     const job = await Job.findOne({ _id: req.body?.jobId, active: true });
     if (!job) return res.status(404).json({ message: 'La oferta no existe o ya no está disponible.' });
     const coverLetter = String(req.body?.coverLetter || '').trim();

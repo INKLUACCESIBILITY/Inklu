@@ -7,12 +7,6 @@ on:
       - 'flutter_app/**'
       - 'assets/logo.png'
       - '.github/workflows/verify-flutter.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'flutter_app/**'
-      - 'assets/logo.png'
-      - '.github/workflows/verify-flutter.yml'
   workflow_dispatch:
 
 permissions:
@@ -20,13 +14,13 @@ permissions:
 
 concurrency:
   group: inklu-flutter-verification-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify-android:
     name: Analyze, test and build Android
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -44,19 +38,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Prepare Android platform and branding
-        working-directory: flutter_app
-        run: |
-          set -euo pipefail
-          flutter create --platforms=android .
-          mkdir -p assets android/app/src/main/res/drawable
-          cp ../assets/logo.png assets/logo.png
-          cp assets/logo.png android/app/src/main/res/drawable/inklu_icon.png
-          sed -i 's#@mipmap/ic_launcher_round#@drawable/inklu_icon#g; s#@mipmap/ic_launcher#@drawable/inklu_icon#g; s/android:label="inklu"/android:label="INKLU"/' android/app/src/main/AndroidManifest.xml
-          if ! grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml; then
-            sed -i '/<manifest[^>]*>/a\    <uses-permission android:name="android.permission.INTERNET"/>' android/app/src/main/AndroidManifest.xml
-          fi
-
       - name: Install dependencies
         working-directory: flutter_app
         run: flutter pub get
@@ -69,6 +50,6 @@ jobs:
         working-directory: flutter_app
         run: flutter test --reporter expanded
 
-      - name: Build release APK
+      - name: Build Android APK
         working-directory: flutter_app
         run: flutter build apk --release

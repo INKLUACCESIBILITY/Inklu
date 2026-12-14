@@ -32,6 +32,9 @@ const List<String> _legacySkillLabels = [
 const List<String> _legacyJobCategories = [
   'Tecnología', 'Administración', 'Diseño', 'Atención al cliente',
   'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro',
+  'Ingeniería Civil', 'Ingeniería Industrial', 'Ingeniería Mecánica',
+  'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química',
+  'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones',
 ];
 const List<String> _legacyModalities = ['Remoto', 'Híbrido', 'Presencial'];
 const List<String> _legacyContracts = [
@@ -988,6 +991,7 @@ class _CandidateHomeState extends State<CandidateHome> {
   bool showSavedOnly = false;
   List<dynamic> cvSkills = [];
   bool scanningRecommendations = false;
+  bool candidateHasCv = false;
   String? recommendationMessage;
   String selectedApplicationFilter = 'Todas';
   final TextEditingController jobSearchController = TextEditingController();
@@ -1004,13 +1008,18 @@ class _CandidateHomeState extends State<CandidateHome> {
 
   Future<void> load() async {
     try {
-      final results = await Future.wait([api.jobs(sessionToken!), api.applications(sessionToken!)]);
+      final profileData = await api.profile(sessionToken!);
+      final hasCv = profileData['hasCv'] == true;
+      final applicationsFuture = api.applications(sessionToken!);
+      final jobsFuture = hasCv ? api.jobs(sessionToken!) : Future<List<dynamic>>.value(<dynamic>[]);
+      final results = await Future.wait([jobsFuture, applicationsFuture]);
       List<dynamic> currentSaved = [];
       List<dynamic> currentDismissed = [];
       try { currentSaved = await api.savedJobs(sessionToken!); } catch (_) {}
       try { currentDismissed = await api.dismissedJobs(sessionToken!); } catch (_) {}
       if (!mounted) return;
       setState(() {
+        candidateHasCv = hasCv;
         jobs = results[0];
         apps = results[1];
         savedJobs = currentSaved;
@@ -1019,8 +1028,14 @@ class _CandidateHomeState extends State<CandidateHome> {
         savedJobIds = currentSaved.map((item) => (item['_id'] ?? item['id'] ?? '').toString()).where((id) => id.isNotEmpty).toSet();
       });
 
-      // Intenta personalizar las ofertas automáticamente al abrir Inicio.
-      // Si todavía no hay CV, las ofertas siguen disponibles y se muestra una guía.
+      // Las ofertas y recomendaciones solo se habilitan después de cargar un CV.
+      if (!hasCv) {
+        if (mounted) setState(() {
+          recommendations = [];
+          recommendationMessage = 'Para buscar empleo y recibir ofertas personalizadas, primero sube tu CV desde la pestaña Perfil.';
+        });
+        return;
+      }
       try {
         final suggested = await api.recommendations(sessionToken!);
         final relevantJobs = await api.jobs(sessionToken!);
@@ -1185,10 +1200,20 @@ class _CandidateHomeState extends State<CandidateHome> {
   }
 
   Widget buildJobFilters() {
-    const locations = ['Lima', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura', 'Cusco', 'Huancayo', 'Iquitos'];
+    const locations = [
+      'Lima', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura', 'Cusco', 'Huancayo', 'Iquitos',
+      'Amazonas', 'Áncash', 'Apurímac', 'Ayacucho', 'Cajamarca', 'Huancavelica', 'Huánuco',
+      'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Loreto', 'Madre de Dios', 'Moquegua',
+      'Pasco', 'Puno', 'San Martín', 'Tacna', 'Tumbes', 'Ucayali',
+    ];
     const modalities = ['Remoto', 'Híbrido', 'Presencial'];
     const contracts = ['Tiempo completo', 'Medio tiempo', 'Temporal', 'Prácticas', 'Freelance', 'Por horas'];
-    const categories = ['Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud', 'Finanzas', 'Logística', 'Marketing', 'Otro'];
+    const categories = [
+      'Tecnología', 'Administración', 'Diseño', 'Atención al cliente', 'Educación', 'Salud',
+      'Finanzas', 'Logística', 'Marketing', 'Otro', 'Ingeniería Civil', 'Ingeniería Industrial',
+      'Ingeniería Mecánica', 'Ingeniería Eléctrica', 'Ingeniería Ambiental', 'Ingeniería Química',
+      'Ingeniería de Minas', 'Ingeniería Biomédica', 'Telecomunicaciones',
+    ];
 
     Widget dropdown({
       required String label,
@@ -1345,10 +1370,16 @@ class _CandidateHomeState extends State<CandidateHome> {
               const SizedBox(height: 16),
               const ProfileCard(),
               const SizedBox(height: 20),
-              const Section('Ofertas sugeridas por análisis de CV'),
-              const Text('Las sugerencias consideran tu CV, carrera, habilidades y años de experiencia.', style: TextStyle(color: muted, fontSize: 12)),
-              const SizedBox(height: 10),
-              Btn(scanningRecommendations ? 'Analizando CV...' : 'Analizar mi CV y sugerir ofertas', scanningRecommendations ? null : scanCvAndRecommend),
+              if (!candidateHasCv) ...[
+                const Info('Primero sube tu CV', 'Para proteger la relevancia de las ofertas, INKLU habilita la búsqueda y las recomendaciones solo después de que cargues tu currículum.'),
+                const SizedBox(height: 10),
+                Btn('Ir a mi perfil para subir CV', () => setState(() => tab = 3)),
+              ] else ...[
+                const Section('Ofertas sugeridas por análisis de CV'),
+                const Text('Las sugerencias consideran tu CV, carrera, habilidades y años de experiencia.', style: TextStyle(color: muted, fontSize: 12)),
+                const SizedBox(height: 10),
+                Btn(scanningRecommendations ? 'Analizando CV...' : 'Analizar mi CV y sugerir ofertas', scanningRecommendations ? null : scanCvAndRecommend),
+              ],
               if (cvSkills.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text('Habilidades detectadas: ${cvSkills.join(', ')}', style: const TextStyle(fontSize: 12, color: muted)),
@@ -1366,7 +1397,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (recommendations.isNotEmpty)
+              if (candidateHasCv && recommendations.isNotEmpty)
                 ...recommendations
                     .where((j) => !skippedJobIds.contains(_jobId(j)))
                     .map((j) => SwipeJobCard(
@@ -1637,6 +1668,7 @@ class _ApplyPageState extends State<ApplyPage> {
   String? error;
   String jobTitle = 'Postulación laboral';
   String companyName = 'Empresa';
+  Map<String, dynamic> tailoredJob = <String, dynamic>{};
 
   @override
   void initState() {
@@ -1653,12 +1685,88 @@ class _ApplyPageState extends State<ApplyPage> {
       if (job is Map) {
         jobTitle = job['title']?.toString() ?? jobTitle;
         companyName = job['company']?.toString() ?? companyName;
+        tailoredJob = Map<String, dynamic>.from(job);
       }
       if (letterController.text.trim().isEmpty) error = 'No se pudo preparar la carta. Puedes redactarla manualmente.';
     } catch (e) {
       error = e.toString().replaceFirst('Exception: ', '');
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> previewTailoredCv() async {
+    try {
+      final data = await widget.api.profile(widget.token);
+      final rawProfile = data['profile'];
+      final profile = rawProfile is Map ? Map<String, dynamic>.from(rawProfile) : <String, dynamic>{};
+      final job = tailoredJob;
+      final requiredSkills = (job['requiredSkills'] is List ? job['requiredSkills'] as List : const [])
+          .map((value) => value.toString().trim()).where((value) => value.isNotEmpty).toList();
+      final skills = (profile['skills'] is List ? profile['skills'] as List : const [])
+          .map((value) => value.toString().trim()).where((value) => value.isNotEmpty).toList();
+      final matched = skills.where((skill) => requiredSkills.any((required) =>
+          required.toLowerCase().contains(skill.toLowerCase()) ||
+          skill.toLowerCase().contains(required.toLowerCase()))).toList();
+      final otherSkills = skills.where((skill) => !matched.contains(skill)).toList();
+      final doc = pw.Document();
+      pw.Widget heading(String value) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 12, bottom: 5),
+        child: pw.Text(value.toUpperCase(), style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+      );
+      pw.Widget paragraph(String value) => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 4),
+        child: pw.Text(value, style: const pw.TextStyle(fontSize: 9.5, lineSpacing: 2)),
+      );
+      final name = (data['name'] ?? '').toString().trim();
+      final email = (data['email'] ?? '').toString().trim();
+      final phone = (data['phone'] ?? '').toString().trim();
+      final summary = (profile['professionalSummary'] ?? '').toString().trim();
+      final education = (profile['education'] ?? '').toString().trim();
+      final university = (profile['university'] ?? '').toString().trim();
+      final experiences = profile['workExperience'] is List ? (profile['workExperience'] as List).whereType<Map>().toList() : <Map>[];
+      final projects = profile['projects'] is List ? (profile['projects'] as List).map((v) => v.toString()).toList() : <String>[];
+      final certifications = profile['certifications'] is List ? (profile['certifications'] as List).map((v) => v.toString()).toList() : <String>[];
+      final languages = profile['languages'] is List ? (profile['languages'] as List).map((v) => v is Map ? '${v['name'] ?? ''} — ${v['level'] ?? ''}' : v.toString()).toList() : <String>[];
+      doc.addPage(pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(48, 42, 48, 42),
+        build: (_) => [
+          pw.Text(name.isEmpty ? 'NOMBRE Y APELLIDOS' : name, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          paragraph('CV adaptado para: $jobTitle · $companyName'),
+          paragraph([email, phone, (profile['location'] ?? '').toString()].where((v) => v.trim().isNotEmpty).join(' | ')),
+          heading('Perfil profesional'),
+          if (summary.isNotEmpty) paragraph(summary),
+          if (education.isNotEmpty || university.isNotEmpty) ...[
+            heading('Formación académica'),
+            if (education.isNotEmpty) paragraph(education),
+            if (university.isNotEmpty) paragraph(university),
+          ],
+          if (matched.isNotEmpty) ...[
+            heading('Habilidades relacionadas con la oferta'),
+            paragraph(matched.join(' | ')),
+          ],
+          if (otherSkills.isNotEmpty) ...[
+            heading('Otras habilidades declaradas'),
+            paragraph(otherSkills.join(' | ')),
+          ],
+          if (experiences.isNotEmpty) ...[
+            heading('Experiencia profesional'),
+            ...experiences.map((item) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              paragraph([item['position'], item['company']].where((v) => v != null && v.toString().trim().isNotEmpty).join(' · ')),
+              paragraph([item['startDate'], item['endDate']].where((v) => v != null && v.toString().trim().isNotEmpty).join(' – ')),
+              if ((item['functions'] ?? '').toString().trim().isNotEmpty) paragraph(item['functions'].toString()),
+            ])),
+          ],
+          if (projects.isNotEmpty) ...[heading('Proyectos'), ...projects.map(paragraph)],
+          if (certifications.isNotEmpty) ...[heading('Certificaciones y cursos'), ...certifications.map(paragraph)],
+          if (languages.isNotEmpty) ...[heading('Idiomas'), paragraph(languages.join(' | '))],
+        ],
+      ));
+      final safeName = (name.isEmpty ? 'CV_INKLU' : name.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_'));
+      await Printing.layoutPdf(onLayout: (_) async => doc.save(), name: '${safeName}_CV_${jobTitle.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')}.pdf');
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -1698,6 +1806,16 @@ class _ApplyPageState extends State<ApplyPage> {
               const SizedBox(height: 8),
               Text(jobTitle, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: ink)),
               Text(companyName, style: const TextStyle(color: muted, fontSize: 15)),
+              const SizedBox(height: 18),
+              const Text('CV adaptado a esta oferta', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Prepara una versión enfocada en los requisitos de este puesto usando únicamente tus datos y experiencia declarados. Revísala antes de guardarla como PDF.', style: TextStyle(color: muted, height: 1.4)),
+              const SizedBox(height: 10),
+              SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                onPressed: previewTailoredCv,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Previsualizar y guardar CV adaptado'),
+              )),
               const SizedBox(height: 22),
               const Divider(),
               const Text('Carta de presentación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -2837,25 +2955,160 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
     final skillsController = TextEditingController(text: profile['skills'] is List ? (profile['skills'] as List).map(_skillLabel).where((skill) => skill.isNotEmpty).join(', ') : '');
     final projectsController = TextEditingController(text: profile['projects'] is List ? (profile['projects'] as List).join('\n') : '');
     final certificationsController = TextEditingController(text: profile['certifications'] is List ? (profile['certifications'] as List).join('\n') : '');
-    const locationOptions = [
-      'Lima Metropolitana',
-      'Callao',
-      'Arequipa',
-      'Trujillo',
-      'Chiclayo',
-      'Piura',
-      'Cusco',
-      'Huancayo',
-      'Iquitos',
-      'Otra',
-    ];
-    const modalityOptions = ['Remoto', 'Híbrido', 'Presencial', 'Indistinto'];
     final savedLocation = profile['location']?.toString();
+    final locationOptions = <String>{
+      'Lima Metropolitana', 'Callao', 'Arequipa', 'Trujillo', 'Chiclayo', 'Piura',
+      'Cusco', 'Huancayo', 'Iquitos', 'Amazonas', 'Áncash', 'Apurímac', 'Ayacucho',
+      'Cajamarca', 'Huancavelica', 'Huánuco', 'Ica', 'Junín', 'La Libertad',
+      'Lambayeque', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Puno',
+      'San Martín', 'Tacna', 'Tumbes', 'Ucayali', 'Otra',
+      if (savedLocation != null && savedLocation.trim().isNotEmpty) savedLocation.trim(),
+    }.toList();
+    const modalityOptions = ['Remoto', 'Híbrido', 'Presencial', 'Indistinto'];
     String? selectedLocation = locationOptions.contains(savedLocation)
         ? savedLocation
         : (savedLocation?.toLowerCase().contains('lima') == true
             ? 'Lima Metropolitana'
             : null);
+    final savedAreas = profile['professionalAreas'] is List
+        ? (profile['professionalAreas'] as List).map((item) => item.toString()).where((item) => item.trim().isNotEmpty).toSet()
+        : <String>{};
+    // Catálogo amplio y editable: cubre las principales familias de carreras
+    // universitarias y técnicas. La opción de texto libre permite registrar
+    // cualquier carrera nueva o no incluida en esta lista.
+    const professionalAreaCatalog = <String>[
+      'Administración', 'Administración de Empresas', 'Administración Pública',
+      'Administración de Negocios Internacionales', 'Administración Hotelera',
+      'Administración Turística', 'Agronomía', 'Antropología', 'Arqueología',
+      'Arquitectura', 'Artes Escénicas', 'Artes Plásticas', 'Astronomía',
+      'Bibliotecología', 'Biología', 'Biotecnología', 'Ciencia de Datos',
+      'Ciencia Política', 'Ciencias de la Comunicación', 'Ciencias de la Computación',
+      'Comercio Exterior', 'Computación e Informática', 'Contabilidad',
+      'Criminalística', 'Derecho', 'Diseño de Interiores', 'Diseño Gráfico',
+      'Diseño Industrial', 'Diseño de Modas', 'Diseño UX/UI', 'Economía',
+      'Educación Inicial', 'Educación Primaria', 'Educación Secundaria',
+      'Educación Especial', 'Educación Física', 'Educación Artística',
+      'Enfermería', 'Estadística', 'Farmacia y Bioquímica', 'Filosofía',
+      'Física', 'Geografía', 'Geología', 'Gestión de Recursos Humanos',
+      'Historia', 'Ingeniería Aeronáutica', 'Ingeniería Agrícola',
+      'Ingeniería Agroindustrial', 'Ingeniería Ambiental', 'Ingeniería Biomédica',
+      'Ingeniería Civil', 'Ingeniería Comercial', 'Ingeniería de Alimentos',
+      'Ingeniería de Minas', 'Ingeniería de Petróleo y Gas', 'Ingeniería de Sistemas',
+      'Ingeniería de Software', 'Ingeniería de Telecomunicaciones',
+      'Ingeniería Económica', 'Ingeniería Eléctrica', 'Ingeniería Electrónica',
+      'Ingeniería Empresarial', 'Ingeniería Estadística', 'Ingeniería Forestal',
+      'Ingeniería Geográfica', 'Ingeniería Geológica', 'Ingeniería Industrial',
+      'Ingeniería Informática', 'Ingeniería Mecatrónica', 'Ingeniería Mecánica',
+      'Ingeniería Metalúrgica', 'Ingeniería Naval', 'Ingeniería Pesquera',
+      'Ingeniería Química', 'Ingeniería Sanitaria', 'Ingeniería Textil',
+      'Lenguas y Literatura', 'Lingüística', 'Marketing', 'Matemática',
+      'Medicina Humana', 'Medicina Veterinaria', 'Meteorología',
+      'Negocios Internacionales', 'Nutrición y Dietética', 'Obstetricia',
+      'Odontología', 'Periodismo', 'Psicología', 'Psicología Organizacional',
+      'Química', 'Relaciones Internacionales', 'Sociología', 'Teología',
+      'Terapia Física y Rehabilitación', 'Terapia Ocupacional', 'Trabajo Social',
+      'Traducción e Interpretación', 'Turismo y Hotelería', 'Zootecnia',
+      'Análisis de Datos', 'Atención al Cliente', 'Ciberseguridad',
+      'Comunicaciones', 'Construcción Civil', 'Desarrollo de Software',
+      'Diseño Digital', 'Electricidad Industrial', 'Electrotecnia Industrial',
+      'Ingeniería de Telecomunicaciones', 'Ingeniería de Seguridad', 'Ingeniería de Software y Sistemas',
+      'Ingeniería de Transporte', 'Ingeniería de Recursos Hídricos', 'Ingeniería de Materiales',
+      'Ingeniería de Energía', 'Ingeniería de Energías Renovables', 'Ingeniería de Seguridad Industrial',
+      'Ingeniería de Higiene y Seguridad Industrial', 'Ingeniería de Robótica', 'Ingeniería de Inteligencia Artificial',
+      'Ingeniería de Datos', 'Ingeniería de Redes', 'Ingeniería de Ciberseguridad',
+      'Ingeniería de Procesos', 'Ingeniería de Producción', 'Ingeniería de Mantenimiento',
+      'Ingeniería de Automatización', 'Ingeniería de Control', 'Ingeniería de Sonido',
+      'Ingeniería Física', 'Ingeniería Matemática', 'Ingeniería Biomolecular',
+      'Ingeniería Biotecnológica', 'Ingeniería Genética', 'Ingeniería Agronómica',
+      'Ingeniería Zootecnista', 'Ingeniería Forestal', 'Ingeniería Acuícola',
+      'Ingeniería de Industrias Alimentarias', 'Ingeniería de Pesquería',
+      'Ingeniería de Petróleo', 'Ingeniería Petroquímica', 'Ingeniería Metalúrgica',
+      'Ingeniería de Minas y Metalurgia', 'Ingeniería Geotécnica', 'Ingeniería Hidráulica',
+      'Ingeniería Sanitaria y Ambiental', 'Ingeniería Civil y Arquitectura',
+      'Ingeniería Mecánica Eléctrica', 'Ingeniería Mecatrónica', 'Ingeniería Naval y Marítima',
+      'Ingeniería Aeroespacial', 'Ingeniería Automotriz', 'Ingeniería Clínica',
+      'Ingeniería de Telecomunicaciones y Redes', 'Ingeniería Electrónica y Telecomunicaciones',
+      'Ingeniería Empresarial y de Sistemas', 'Ingeniería Económica y Estadística',
+      'Ingeniería Industrial y Comercial', 'Ingeniería Comercial y de Negocios',
+      'Ingeniería de Software y Computación', 'Ingeniería de Sistemas de Información',
+      'Ingeniería de Sistemas e Informática', 'Ingeniería en Ciencia de Datos',
+      'Ingeniería en Computación', 'Ingeniería en Informática', 'Ingeniería en Tecnologías de Información',
+      'Ingeniería en Transformación Digital', 'Ingeniería en Computación e Inteligencia Artificial',
+      'Ciencias de la Salud', 'Salud Pública', 'Tecnología Médica', 'Laboratorio Clínico',
+      'Radiología', 'Fisioterapia', 'Rehabilitación', 'Terapia de Lenguaje',
+      'Terapia Física', 'Terapia Respiratoria', 'Terapia Ocupacional', 'Psicopedagogía',
+      'Educación Secundaria - Matemática', 'Educación Secundaria - Comunicación',
+      'Educación Secundaria - Ciencias', 'Educación Secundaria - Historia y Geografía',
+      'Educación Intercultural Bilingüe', 'Educación Tecnológica', 'Educación Universitaria',
+      'Educación y Gestión Educativa', 'Educación Inclusiva', 'Educación Inicial y Especial',
+      'Ciencias de la Tierra', 'Ciencias Ambientales', 'Ciencias del Mar',
+      'Química Farmacéutica', 'Bioquímica', 'Microbiología', 'Genética',
+      'Física Aplicada', 'Matemática Aplicada', 'Estadística e Investigación Operativa',
+      'Ciencias de la Familia', 'Ciencias Religiosas', 'Ciencias de la Información',
+      'Gestión Cultural', 'Gestión Social', 'Gestión Ambiental', 'Gestión de Proyectos',
+      'Gestión de la Calidad', 'Gestión de Operaciones', 'Gestión de la Innovación',
+      'Gestión de Tecnología', 'Gestión de Negocios', 'Gestión de Turismo',
+      'Gestión Hotelera', 'Gestión Pública y Desarrollo Social', 'Gestión de Riesgos',
+      'Relaciones Laborales', 'Relaciones Públicas', 'Comunicación Audiovisual',
+      'Comunicación Corporativa', 'Comunicación para el Desarrollo', 'Publicidad',
+      'Diseño de Videojuegos', 'Animación Digital', 'Diseño Multimedia',
+      'Diseño de Producto', 'Diseño de Servicios', 'Diseño de Experiencia de Usuario',
+      'Artes Visuales', 'Música', 'Danza', 'Teatro', 'Cine y Producción Audiovisual',
+      'Fotografía', 'Historia del Arte', 'Conservación y Restauración',
+      'Gastronomía', 'Hotelería', 'Turismo Sostenible', 'Administración de Restaurantes',
+      'Negocios y Comercio Internacional', 'Finanzas y Banca', 'Economía y Finanzas',
+      'Economía Internacional', 'Economía y Gestión Ambiental', 'Auditoría',
+      'Tributación', 'Banca y Seguros', 'Actuaría', 'Ciencia Política y Gobierno',
+      'Relaciones Internacionales y Diplomacia', 'Seguridad y Defensa',
+      'Criminología', 'Ciencias Forenses', 'Investigación Criminal',
+      'Trabajo Social y Desarrollo Humano', 'Sociología y Desarrollo',
+      'Antropología Social', 'Arqueología e Historia', 'Filosofía y Humanidades',
+      'Lingüística Aplicada', 'Traducción', 'Interpretación', 'Literatura',
+      'Bibliotecología y Ciencias de la Información', 'Archivística',
+      'Agricultura', 'Agroindustria', 'Acuicultura', 'Pesquería', 'Zootecnia',
+      'Medicina Veterinaria y Zootecnia', 'Producción Animal', 'Producción Agrícola',
+      'Ciencias Forestales', 'Conservación Ambiental', 'Ingeniería Agroforestal',
+      'Derecho Corporativo', 'Derecho Penal', 'Derecho Civil', 'Derecho Laboral',
+      'Derecho Administrativo', 'Derecho Constitucional', 'Derecho Internacional',
+      'Derecho Tributario', 'Derecho Ambiental', 'Derecho Empresarial',
+      'Psicología Clínica', 'Psicología Educativa', 'Psicología Social',
+      'Psicología Comunitaria', 'Psicología del Trabajo', 'Psicología Forense',
+      'Recursos Humanos y Psicología Organizacional', 'Neurociencias',
+      'Ciencias de la Computación e Inteligencia Artificial', 'Inteligencia Artificial',
+      'Ciberseguridad', 'Computación en la Nube', 'Desarrollo de Aplicaciones',
+      'Desarrollo Web', 'Desarrollo Móvil', 'Calidad de Software', 'DevOps',
+      'Administración de Redes', 'Administración de Sistemas', 'Soporte TI',
+      'Analítica de Negocios', 'Business Intelligence', 'Ciencia de Datos e IA',
+      'Big Data', 'Robótica', 'Internet de las Cosas', 'Blockchain',
+      'Comercio Electrónico', 'Transformación Digital', 'Marketing y Publicidad',
+      'Marketing de Contenidos', 'Marketing Estratégico', 'Ventas y Gestión Comercial',
+      'Gestión de Almacenes', 'Cadena de Suministro', 'Transporte y Logística',
+      'Seguridad Industrial', 'Prevención de Riesgos', 'Salud Ocupacional',
+      'Mecánica de Producción', 'Mecatrónica Industrial', 'Electrónica Industrial',
+      'Electricidad', 'Electricidad Industrial', 'Automatización Industrial',
+      'Mantenimiento Industrial', 'Soldadura', 'Construcción', 'Topografía',
+      'Dibujo Técnico', 'Diseño Asistido por Computadora', 'Edificaciones',
+      'Contabilidad Computarizada', 'Administración Bancaria', 'Asistencia Administrativa',
+      'Secretariado Ejecutivo', 'Asistencia Gerencial', 'Farmacia Técnica',
+      'Enfermería Técnica', 'Prótesis Dental', 'Laboratorio de Análisis Clínicos',
+      'Computación e Informática Técnica', 'Programación', 'Diseño Gráfico Digital',
+      'Diseño de Interiores Técnico', 'Mecánica Automotriz', 'Mecánica de Mantenimiento',
+      'Producción Industrial', 'Gestión de Recursos Naturales', 'Gestión de Calidad',
+      'Gestión de Seguridad', 'Gestión de Servicios', 'Gestión Documental',
+      'Administración de Servicios de Salud', 'Administración Educativa',
+      'Administración de Empresas Turísticas', 'Administración de Servicios',
+      'Gestión Logística', 'Gestión Pública', 'Logística', 'Mecánica Automotriz',
+      'Marketing Digital', 'Producción Audiovisual', 'Redes y Comunicaciones',
+      'Seguridad y Salud en el Trabajo', 'Soporte Técnico', 'Tecnología Médica',
+      'Tecnología', 'Finanzas', 'Recursos Humanos',
+    ];
+    final professionalAreaOptions = <String>{
+      ...professionalAreaCatalog,
+      ...savedAreas,
+    }.toList()..sort();
+    final selectedProfessionalAreas = <String>{...savedAreas};
+    final customProfessionalAreasController = TextEditingController();
+    String professionalAreaQuery = '';
     final savedModality = profile['modality']?.toString();
     String? selectedModality =
         modalityOptions.contains(savedModality) ? savedModality : null;
@@ -2883,6 +3136,89 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
                 F(skillsController, 'Habilidades (separadas por comas)', max: 3),
                 F(projectsController, 'Proyectos relevantes (uno por línea)', max: 3),
                 F(certificationsController, 'Certificaciones o cursos (uno por línea)', max: 3),
+                const SizedBox(height: 12),
+                const Align(alignment: Alignment.centerLeft, child: Text('Áreas profesionales de interés (puedes elegir varias)', style: TextStyle(fontWeight: FontWeight.w700))),
+                const SizedBox(height: 6),
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Buscar carrera o área profesional',
+                    hintText: 'Ej. Derecho, Enfermería, Ingeniería...',
+                    prefixIcon: Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setDialogState(() => professionalAreaQuery = value.trim().toLowerCase()),
+                ),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    '${selectedProfessionalAreas.length}/12 áreas seleccionadas',
+                    style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 2,
+                  children: professionalAreaOptions
+                      .where((area) => area.toLowerCase().contains(professionalAreaQuery))
+                      .map((area) => FilterChip(
+                        label: Text(area),
+                        selected: selectedProfessionalAreas.contains(area),
+                        onSelected: (selected) => setDialogState(() {
+                          if (selected) {
+                            if (selectedProfessionalAreas.length < 12) {
+                              selectedProfessionalAreas.add(area);
+                            } else {
+                              toast('Puedes seleccionar como máximo 12 áreas.');
+                            }
+                          } else {
+                            selectedProfessionalAreas.remove(area);
+                          }
+                        }),
+                      )).toList(),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: customProfessionalAreasController,
+                  decoration: const InputDecoration(
+                    labelText: '¿No encuentras tu carrera?',
+                    hintText: 'Escribe otra carrera o especialidad',
+                    helperText: 'Puedes agregar una carrera que no aparezca en el catálogo.',
+                    prefixIcon: Icon(Icons.add_circle_outline),
+                  ),
+                  textCapitalization: TextCapitalization.words,
+                  onSubmitted: (value) {
+                    final area = value.trim();
+                    if (area.isEmpty) return;
+                    setDialogState(() {
+                      if (selectedProfessionalAreas.length < 12) {
+                        selectedProfessionalAreas.add(area);
+                        customProfessionalAreasController.clear();
+                      } else {
+                        toast('Puedes seleccionar como máximo 12 áreas.');
+                      }
+                    });
+                  },
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: () {
+                      final area = customProfessionalAreasController.text.trim();
+                      if (area.isEmpty) return;
+                      setDialogState(() {
+                        if (selectedProfessionalAreas.length < 12) {
+                          selectedProfessionalAreas.add(area);
+                          customProfessionalAreasController.clear();
+                        } else {
+                          toast('Puedes seleccionar como máximo 12 áreas.');
+                        }
+                      });
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar carrera'),
+                  ),
+                ),
+                const Align(alignment: Alignment.centerLeft, child: Text('Selecciona hasta 12 áreas. El catálogo se puede ampliar y también puedes escribir cualquier carrera que no encuentres.', style: TextStyle(color: muted, fontSize: 11))),
                 const SizedBox(height: 4),
                 const Text(
                   'Estos datos, junto con las palabras clave de tu CV, nos ayudan a mostrar ofertas adecuadas a tu perfil.',
@@ -2947,6 +3283,8 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       ),
     );
 
+    customProfessionalAreasController.dispose();
+
     if (ok == true) {
       setState(() => saving = true);
       try {
@@ -2959,11 +3297,13 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'complementaryEducation': complementaryEducation.text.trim(),
           'languages': languagesController.text.split('\n').map((line) => line.split('|')).where((parts) => parts.isNotEmpty && parts.first.trim().isNotEmpty).map((parts) => {'name': parts.first.trim(), 'level': parts.length > 1 && ['Básico', 'Intermedio', 'Avanzado', 'Nativo'].contains(parts[1].trim()) ? parts[1].trim() : 'Básico'}).take(20).toList(),
           'workExperience': workExperienceController.text.split('\n').map((line) => line.split('|')).where((parts) => parts.length >= 2 && (parts[0].trim().isNotEmpty || parts[1].trim().isNotEmpty)).map((parts) => {'company': parts[0].trim(), 'position': parts.length > 1 ? parts[1].trim() : '', 'startDate': parts.length > 2 ? parts[2].trim() : '', 'endDate': parts.length > 3 ? parts[3].trim() : '', 'functions': parts.length > 4 ? parts.sublist(4).join('|').trim() : ''}).take(20).toList(),
+          'professionalAreas': selectedProfessionalAreas.toList()..sort(),
           'professionalSummary': professionalSummary.text.trim(),
           'experience': int.tryParse(experience.text.trim()) ?? 0,
           'skills': skillsController.text.split(',').map((skill) => skill.trim()).where((skill) => skill.isNotEmpty).take(40).toList(),
           'projects': projectsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
           'certifications': certificationsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
+          'professionalAreas': selectedProfessionalAreas.toList(),
           'location': selectedLocation,
           'modality': selectedModality,
         });
@@ -3048,7 +3388,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       ],
     ));
     final safeName = (name.isEmpty ? 'CV_INKLU' : name.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_'));
-    await Printing.sharePdf(bytes: await doc.save(), filename: '${safeName}_CV_ATS.pdf');
+    await Printing.layoutPdf(onLayout: (_) async => doc.save(), name: '${safeName}_CV_ATS.pdf');
   }
 
   Future<void> replaceCv() async {
@@ -3339,7 +3679,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
         SizedBox(
           width: double.infinity,
           child: OutlinedButton.icon(
-            onPressed: loading || saving ? null : createAtsCv,
+            onPressed: !hasCv || loading || saving ? null : createAtsCv,
             icon: const Icon(Icons.description_outlined),
             label: const Text('Crear y descargar CV ATS (PDF)'),
           ),
@@ -3835,6 +4175,15 @@ class _CompanyOfferCard extends StatelessWidget {
               const SizedBox(height: 10),
               Text(description, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFF5F5A77), fontSize: 12, height: 1.35)),
             ],
+            const SizedBox(height: 4),
+            Row(children: [
+              const Icon(Icons.people_outline, size: 16, color: muted),
+              const SizedBox(width: 6),
+              Text(
+                '${(job['applicantCount'] as num?)?.toInt() ?? 0} postulante(s)',
+                style: const TextStyle(color: muted, fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ]),
             const SizedBox(height: 8),
             Row(
               children: [

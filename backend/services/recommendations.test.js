@@ -216,3 +216,208 @@ test('usa carrera y habilidades del perfil aunque el CV aún no haya sido analiz
   const results = recommendJobsForUser(profileOnlyCandidate, [medical, tech]);
   assert.deepEqual(results.map(item => item._id), ['job-systems']);
 });
+
+test('permite recomendar ofertas de varias áreas profesionales seleccionadas', () => {
+  const multiAreaCandidate = {
+    profile: {
+      education: 'Administración',
+      professionalAreas: ['Administración', 'Ingeniería Civil'],
+      experience: 0,
+      skills: [],
+      location: '',
+      modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const adminJob = job({
+    _id: 'job-admin',
+    title: 'Asistente administrativo',
+    description: 'Apoyo en gestión documental y coordinación.',
+    category: 'Administración',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const civilJob = job({
+    _id: 'job-civil',
+    title: 'Asistente de ingeniería civil',
+    description: 'Apoyo en obras civiles, estructuras y planos BIM.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const unrelatedJob = job({
+    _id: 'job-health-multi',
+    title: 'Enfermero clínico',
+    description: 'Atención de pacientes en clínica.',
+    category: 'Salud',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(multiAreaCandidate, [adminJob, civilJob, unrelatedJob]);
+  assert.deepEqual(results.map(item => item._id).sort(), ['job-admin', 'job-civil']);
+  assert.equal(results.find(item => item._id === 'job-civil').professionalArea, 'Ingeniería Civil');
+});
+
+test('reconoce especialidades de ingeniería industrial y telecomunicaciones', () => {
+  const engineeringCandidate = {
+    profile: {
+      education: 'Ingeniería Industrial',
+      experience: 0,
+      skills: ['Lean manufacturing'],
+      location: '',
+      modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const industrialJob = job({
+    _id: 'job-industrial',
+    title: 'Analista de procesos industriales',
+    description: 'Mejora continua y operaciones industriales.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+  const telecomJob = job({
+    _id: 'job-telecom',
+    title: 'Ingeniero de telecomunicaciones',
+    description: 'Redes de telecomunicaciones y fibra óptica.',
+    category: 'Otro',
+    requiredSkills: [],
+    preferredSkills: [],
+    experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(engineeringCandidate, [industrialJob, telecomJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-industrial']);
+});
+
+
+test('recomienda ofertas jurídicas a perfiles de Derecho', () => {
+  const lawCandidate = {
+    profile: {
+      education: 'Derecho',
+      professionalAreas: ['Derecho'],
+      professionalSummary: 'Formación en legislación, contratos y asesoría legal.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const legalJob = job({
+    _id: 'job-legal',
+    title: 'Asistente legal',
+    description: 'Apoyo en revisión de contratos, legislación y documentación jurídica.',
+    category: 'Derecho',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const unrelatedJob = job({
+    _id: 'job-nursing-law',
+    title: 'Técnico de enfermería',
+    description: 'Atención de pacientes y cuidados clínicos.',
+    category: 'Salud',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(lawCandidate, [unrelatedJob, legalJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-legal']);
+  assert.equal(results[0].professionalArea, 'Derecho y ciencias jurídicas');
+});
+
+test('recomienda ofertas de psicología sin mezclarlas con otras profesiones', () => {
+  const psychologyCandidate = {
+    profile: {
+      education: 'Psicología',
+      professionalAreas: ['Psicología'],
+      professionalSummary: 'Evaluación psicológica, entrevistas y salud mental.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const psychologyJob = job({
+    _id: 'job-psychology',
+    title: 'Asistente de psicología',
+    description: 'Apoyo en evaluación psicológica, entrevistas y bienestar emocional.',
+    category: 'Psicología',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(psychologyCandidate, [psychologyJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-psychology']);
+});
+
+test('permite afinidad por palabras del perfil para carreras nuevas aún no clasificadas', () => {
+  const customCandidate = {
+    profile: {
+      education: 'Gestión cultural',
+      professionalAreas: ['Gestión cultural'],
+      professionalSummary: 'Organización de proyectos culturales, patrimonio y producción de eventos.',
+      experience: 0, skills: [], projects: [], certifications: [],
+      location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const culturalJob = job({
+    _id: 'job-cultural',
+    title: 'Asistente de gestión cultural',
+    description: 'Coordinación de proyectos culturales, patrimonio y eventos.',
+    category: 'Cultura',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+
+  const results = recommendJobsForUser(customCandidate, [culturalJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-cultural']);
+});
+
+
+test('admite carreras nuevas añadidas libremente aunque no existan grupos predefinidos', () => {
+  const candidateWithNewMajor = {
+    profile: {
+      education: 'Ingeniería de Robótica',
+      professionalAreas: ['Ingeniería de Robótica'],
+      professionalSummary: 'Diseño de robots, sistemas autónomos y control de movimiento.',
+      experience: 0, skills: [], projects: [], certifications: [], location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const roboticsJob = job({
+    _id: 'job-robotics',
+    title: 'Asistente de robótica',
+    description: 'Apoyo en diseño de robots, sensores y sistemas autónomos.',
+    category: 'Ingeniería de Robótica',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const unrelated = job({
+    _id: 'job-finance-unrelated',
+    title: 'Asistente contable',
+    description: 'Conciliaciones y registros contables.',
+    category: 'Finanzas',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const results = recommendJobsForUser(candidateWithNewMajor, [unrelated, roboticsJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-robotics']);
+});
+
+test('mantiene recomendaciones basadas en el perfil cuando no existe análisis ni CV', () => {
+  const candidateWithoutCv = {
+    profile: {
+      education: 'Derecho',
+      professionalAreas: ['Derecho'],
+      professionalSummary: 'Revisión de contratos y asesoría jurídica.',
+      experience: 0, skills: [], projects: [], certifications: [], location: '', modality: ''
+    }
+  };
+  const legalJob = job({
+    _id: 'job-no-cv-legal',
+    title: 'Practicante legal',
+    description: 'Apoyo en revisión de contratos y documentación jurídica.',
+    category: 'Derecho',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  assert.deepEqual(recommendJobsForUser(candidateWithoutCv, [legalJob]).map(item => item._id), ['job-no-cv-legal']);
+});
