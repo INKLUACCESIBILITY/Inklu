@@ -1030,10 +1030,12 @@ class _CandidateHomeState extends State<CandidateHome> {
 
       // Las ofertas y recomendaciones solo se habilitan después de cargar un CV.
       if (!hasCv) {
-        if (mounted) setState(() {
-          recommendations = [];
-          recommendationMessage = 'Para buscar empleo y recibir ofertas personalizadas, primero sube tu CV desde la pestaña Perfil.';
-        });
+        if (mounted) {
+          setState(() {
+            recommendations = [];
+            recommendationMessage = 'Para buscar empleo y recibir ofertas personalizadas, primero sube tu CV desde la pestaña Perfil.';
+          });
+        }
         return;
       }
       try {
@@ -3303,7 +3305,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'skills': skillsController.text.split(',').map((skill) => skill.trim()).where((skill) => skill.isNotEmpty).take(40).toList(),
           'projects': projectsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
           'certifications': certificationsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
-          'professionalAreas': selectedProfessionalAreas.toList(),
+
           'location': selectedLocation,
           'modality': selectedModality,
         });
