@@ -1650,6 +1650,7 @@ class _ApplyPageState extends State<ApplyPage> {
   String? error;
   String jobTitle = 'Postulación laboral';
   String companyName = 'Empresa';
+  Map<String, dynamic> tailoredJob = <String, dynamic>{};
 
   @override
   void initState() {
@@ -1666,12 +1667,87 @@ class _ApplyPageState extends State<ApplyPage> {
       if (job is Map) {
         jobTitle = job['title']?.toString() ?? jobTitle;
         companyName = job['company']?.toString() ?? companyName;
+        tailoredJob = Map<String, dynamic>.from(job);
       }
       if (letterController.text.trim().isEmpty) error = 'No se pudo preparar la carta. Puedes redactarla manualmente.';
     } catch (e) {
       error = e.toString().replaceFirst('Exception: ', '');
     } finally {
       if (mounted) setState(() => loading = false);
+    }
+  }
+
+  Future<void> previewTailoredCv() async {
+    try {
+      final data = await widget.api.profile(widget.token);
+      final rawProfile = data['profile'];
+      final profile = rawProfile is Map ? Map<String, dynamic>.from(rawProfile) : <String, dynamic>{};
+      final job = tailoredJob;
+      final requiredSkills = (job['requiredSkills'] is List ? job['requiredSkills'] as List : const [])
+          .map((value) => value.toString().trim()).where((value) => value.isNotEmpty).toList();
+      final skills = (profile['skills'] is List ? profile['skills'] as List : const [])
+          .map((value) => value.toString().trim()).where((value) => value.isNotEmpty).toList();
+      final matched = skills.where((skill) => requiredSkills.any((required) =>
+          required.toLowerCase().contains(skill.toLowerCase()) ||
+          skill.toLowerCase().contains(required.toLowerCase()))).toList();
+      final otherSkills = skills.where((skill) => !matched.contains(skill)).toList();
+      final doc = pw.Document();
+      pw.Widget heading(String value) => pw.Padding(
+        padding: const pw.EdgeInsets.only(top: 12, bottom: 5),
+        child: pw.Text(value.toUpperCase(), style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold)),
+      );
+      pw.Widget paragraph(String value) => pw.Padding(
+        padding: const pw.EdgeInsets.only(bottom: 4),
+        child: pw.Text(value, style: const pw.TextStyle(fontSize: 9.5, lineSpacing: 2)),
+      );
+      final name = (data['name'] ?? '').toString().trim();
+      final email = (data['email'] ?? '').toString().trim();
+      final phone = (data['phone'] ?? '').toString().trim();
+      final summary = (profile['professionalSummary'] ?? '').toString().trim();
+      final education = (profile['education'] ?? '').toString().trim();
+      final university = (profile['university'] ?? '').toString().trim();
+      final experiences = profile['workExperience'] is List ? (profile['workExperience'] as List).whereType<Map>().toList() : <Map>[];
+      final projects = profile['projects'] is List ? (profile['projects'] as List).map((v) => v.toString()).toList() : <String>[];
+      final certifications = profile['certifications'] is List ? (profile['certifications'] as List).map((v) => v.toString()).toList() : <String>[];
+      final languages = profile['languages'] is List ? (profile['languages'] as List).map((v) => v is Map ? '${v['name'] ?? ''} — ${v['level'] ?? ''}' : v.toString()).toList() : <String>[];
+      doc.addPage(pw.MultiPage(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.fromLTRB(48, 42, 48, 42),
+        build: (_) => [
+          pw.Text(name.isEmpty ? 'NOMBRE Y APELLIDOS' : name, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          paragraph([email, phone, (profile['location'] ?? '').toString()].where((v) => v.trim().isNotEmpty).join(' | ')),
+          heading('Perfil profesional'),
+          if (summary.isNotEmpty) paragraph(summary),
+          if (education.isNotEmpty || university.isNotEmpty) ...[
+            heading('Formación académica'),
+            if (education.isNotEmpty) paragraph(education),
+            if (university.isNotEmpty) paragraph(university),
+          ],
+          if (matched.isNotEmpty) ...[
+            heading('Habilidades relacionadas con la oferta'),
+            paragraph(matched.join(' | ')),
+          ],
+          if (otherSkills.isNotEmpty) ...[
+            heading('Otras habilidades declaradas'),
+            paragraph(otherSkills.join(' | ')),
+          ],
+          if (experiences.isNotEmpty) ...[
+            heading('Experiencia profesional'),
+            ...experiences.map((item) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+              paragraph([item['position'], item['company']].where((v) => v != null && v.toString().trim().isNotEmpty).join(' · ')),
+              paragraph([item['startDate'], item['endDate']].where((v) => v != null && v.toString().trim().isNotEmpty).join(' – ')),
+              if ((item['functions'] ?? '').toString().trim().isNotEmpty) paragraph(item['functions'].toString()),
+            ])),
+          ],
+          if (projects.isNotEmpty) ...[heading('Proyectos'), ...projects.map(paragraph)],
+          if (certifications.isNotEmpty) ...[heading('Certificaciones y cursos'), ...certifications.map(paragraph)],
+          if (languages.isNotEmpty) ...[heading('Idiomas'), paragraph(languages.join(' | '))],
+        ],
+      ));
+      final safeName = (name.isEmpty ? 'CV_INKLU' : name.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_'));
+      await Printing.layoutPdf(onLayout: (_) async => doc.save(), name: '${safeName}_CV_${jobTitle.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_')}.pdf');
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -1711,6 +1787,16 @@ class _ApplyPageState extends State<ApplyPage> {
               const SizedBox(height: 8),
               Text(jobTitle, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w900, color: ink)),
               Text(companyName, style: const TextStyle(color: muted, fontSize: 15)),
+              const SizedBox(height: 18),
+              const Text('CV adaptado a esta oferta', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 6),
+              const Text('Prepara una versión enfocada en los requisitos de este puesto usando únicamente tus datos y experiencia declarados. Revísala antes de guardarla como PDF.', style: TextStyle(color: muted, height: 1.4)),
+              const SizedBox(height: 10),
+              SizedBox(width: double.infinity, child: OutlinedButton.icon(
+                onPressed: previewTailoredCv,
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Previsualizar y guardar CV adaptado'),
+              )),
               const SizedBox(height: 22),
               const Divider(),
               const Text('Carta de presentación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -3283,7 +3369,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       ],
     ));
     final safeName = (name.isEmpty ? 'CV_INKLU' : name.replaceAll(RegExp(r'[^A-Za-z0-9_-]+'), '_'));
-    await Printing.sharePdf(bytes: await doc.save(), filename: '${safeName}_CV_ATS.pdf');
+    await Printing.layoutPdf(onLayout: (_) async => doc.save(), name: '${safeName}_CV_ATS.pdf');
   }
 
   Future<void> replaceCv() async {
