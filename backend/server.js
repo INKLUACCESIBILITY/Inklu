@@ -800,6 +800,22 @@ app.post('/api/profile/cv', auth, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ message: 'No se pudo guardar el CV.' }); }
 });
 
+app.post('/api/profile/cv/review', auth, async (req, res) => {
+  try {
+    if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Solo los candidatos pueden revisar un CV.' });
+    const candidate = await User.findById(req.user._id).select('+cv.data');
+    if (!candidate?.cv?.data?.length) return res.status(400).json({ message: 'Primero debes subir un CV.' });
+    const extracted = await User.extractProfileFromCv(Buffer.from(candidate.cv.data), candidate.cv.fileName);
+    if (!extracted || Object.keys(extracted).length === 0) {
+      return res.status(422).json({ message: 'No pudimos extraer información suficiente. Prueba con un PDF con texto seleccionable o un DOCX.' });
+    }
+    return res.json({ message: 'Extracción lista para revisar. Aún no se modificó tu perfil.', fileName: candidate.cv.fileName, extracted });
+  } catch (error) {
+    console.error('Error preparando revisión del CV:', error);
+    return res.status(422).json({ message: 'No se pudo preparar la revisión del CV. Prueba con un PDF con texto seleccionable o un DOCX.' });
+  }
+});
+
 app.get('/api/profile/cv', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(404).json({ message: 'No hay un CV registrado.' });
