@@ -3269,7 +3269,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
             FilledButton(
               onPressed: () {
                 final years = int.tryParse(experience.text.trim());
-                if (selectedLocation == null || selectedModality == null) {
+                if (!cvReview && (selectedLocation == null || selectedModality == null)) {
                   toast('Selecciona tu ubicación y modalidad laboral.');
                   return;
                 }
@@ -3307,8 +3307,8 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'projects': projectsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
           'certifications': certificationsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
 
-          'location': selectedLocation,
-          'modality': selectedModality,
+          if (selectedLocation != null) 'location': selectedLocation,
+          if (selectedModality != null) 'modality': selectedModality,
         });
         if (mounted) {
           setState(() => user = updated);
