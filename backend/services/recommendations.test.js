@@ -373,3 +373,51 @@ test('permite afinidad por palabras del perfil para carreras nuevas aún no clas
   const results = recommendJobsForUser(customCandidate, [culturalJob]);
   assert.deepEqual(results.map(item => item._id), ['job-cultural']);
 });
+
+
+test('admite carreras nuevas añadidas libremente aunque no existan grupos predefinidos', () => {
+  const candidateWithNewMajor = {
+    profile: {
+      education: 'Ingeniería de Robótica',
+      professionalAreas: ['Ingeniería de Robótica'],
+      professionalSummary: 'Diseño de robots, sistemas autónomos y control de movimiento.',
+      experience: 0, skills: [], projects: [], certifications: [], location: '', modality: ''
+    },
+    cvAnalysis: { skills: [], keywords: [] }
+  };
+  const roboticsJob = job({
+    _id: 'job-robotics',
+    title: 'Asistente de robótica',
+    description: 'Apoyo en diseño de robots, sensores y sistemas autónomos.',
+    category: 'Ingeniería de Robótica',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const unrelated = job({
+    _id: 'job-finance-unrelated',
+    title: 'Asistente contable',
+    description: 'Conciliaciones y registros contables.',
+    category: 'Finanzas',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  const results = recommendJobsForUser(candidateWithNewMajor, [unrelated, roboticsJob]);
+  assert.deepEqual(results.map(item => item._id), ['job-robotics']);
+});
+
+test('mantiene recomendaciones basadas en el perfil cuando no existe análisis ni CV', () => {
+  const candidateWithoutCv = {
+    profile: {
+      education: 'Derecho',
+      professionalAreas: ['Derecho'],
+      professionalSummary: 'Revisión de contratos y asesoría jurídica.',
+      experience: 0, skills: [], projects: [], certifications: [], location: '', modality: ''
+    }
+  };
+  const legalJob = job({
+    _id: 'job-no-cv-legal',
+    title: 'Practicante legal',
+    description: 'Apoyo en revisión de contratos y documentación jurídica.',
+    category: 'Derecho',
+    requiredSkills: [], preferredSkills: [], experienceRequired: 0
+  });
+  assert.deepEqual(recommendJobsForUser(candidateWithoutCv, [legalJob]).map(item => item._id), ['job-no-cv-legal']);
+});
