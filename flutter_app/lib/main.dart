@@ -3422,10 +3422,19 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       final existingProfile = Map<String, dynamic>.from(currentProfile['profile'] is Map
           ? currentProfile['profile'] as Map
           : <String, dynamic>{});
+      final reviewProfile = Map<String, dynamic>.from(existingProfile);
+      extracted.forEach((key, value) {
+        final hasExtractedValue = value is List
+            ? value.isNotEmpty
+            : value is num
+                ? value > 0
+                : value != null && value.toString().trim().isNotEmpty;
+        if (hasExtractedValue) reviewProfile[key] = value;
+      });
       setState(() {
         user = {
           ...currentProfile,
-          'profile': {...existingProfile, ...extracted},
+          'profile': reviewProfile,
         };
       });
       await editProfile(cvReview: true);
