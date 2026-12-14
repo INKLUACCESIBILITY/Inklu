@@ -991,6 +991,7 @@ class _CandidateHomeState extends State<CandidateHome> {
   bool showSavedOnly = false;
   List<dynamic> cvSkills = [];
   bool scanningRecommendations = false;
+  bool candidateHasCv = false;
   String? recommendationMessage;
   String selectedApplicationFilter = 'Todas';
   final TextEditingController jobSearchController = TextEditingController();
@@ -1007,13 +1008,18 @@ class _CandidateHomeState extends State<CandidateHome> {
 
   Future<void> load() async {
     try {
-      final results = await Future.wait([api.jobs(sessionToken!), api.applications(sessionToken!)]);
+      final profileData = await api.profile(sessionToken!);
+      final hasCv = profileData['hasCv'] == true;
+      final applicationsFuture = api.applications(sessionToken!);
+      final jobsFuture = hasCv ? api.jobs(sessionToken!) : Future<List<dynamic>>.value(<dynamic>[]);
+      final results = await Future.wait([jobsFuture, applicationsFuture]);
       List<dynamic> currentSaved = [];
       List<dynamic> currentDismissed = [];
       try { currentSaved = await api.savedJobs(sessionToken!); } catch (_) {}
       try { currentDismissed = await api.dismissedJobs(sessionToken!); } catch (_) {}
       if (!mounted) return;
       setState(() {
+        candidateHasCv = hasCv;
         jobs = results[0];
         apps = results[1];
         savedJobs = currentSaved;
@@ -1022,8 +1028,14 @@ class _CandidateHomeState extends State<CandidateHome> {
         savedJobIds = currentSaved.map((item) => (item['_id'] ?? item['id'] ?? '').toString()).where((id) => id.isNotEmpty).toSet();
       });
 
-      // Intenta personalizar las ofertas automáticamente al abrir Inicio.
-      // Si todavía no hay CV, las ofertas siguen disponibles y se muestra una guía.
+      // Las ofertas y recomendaciones solo se habilitan después de cargar un CV.
+      if (!hasCv) {
+        if (mounted) setState(() {
+          recommendations = [];
+          recommendationMessage = 'Para buscar empleo y recibir ofertas personalizadas, primero sube tu CV desde la pestaña Perfil.';
+        });
+        return;
+      }
       try {
         final suggested = await api.recommendations(sessionToken!);
         final relevantJobs = await api.jobs(sessionToken!);
@@ -1358,10 +1370,16 @@ class _CandidateHomeState extends State<CandidateHome> {
               const SizedBox(height: 16),
               const ProfileCard(),
               const SizedBox(height: 20),
-              const Section('Ofertas sugeridas por análisis de CV'),
-              const Text('Las sugerencias consideran tu CV, carrera, habilidades y años de experiencia.', style: TextStyle(color: muted, fontSize: 12)),
-              const SizedBox(height: 10),
-              Btn(scanningRecommendations ? 'Analizando CV...' : 'Analizar mi CV y sugerir ofertas', scanningRecommendations ? null : scanCvAndRecommend),
+              if (!candidateHasCv) ...[
+                const Info('Primero sube tu CV', 'Para proteger la relevancia de las ofertas, INKLU habilita la búsqueda y las recomendaciones solo después de que cargues tu currículum.'),
+                const SizedBox(height: 10),
+                Btn('Ir a mi perfil para subir CV', () => setState(() => tab = 3)),
+              ] else ...[
+                const Section('Ofertas sugeridas por análisis de CV'),
+                const Text('Las sugerencias consideran tu CV, carrera, habilidades y años de experiencia.', style: TextStyle(color: muted, fontSize: 12)),
+                const SizedBox(height: 10),
+                Btn(scanningRecommendations ? 'Analizando CV...' : 'Analizar mi CV y sugerir ofertas', scanningRecommendations ? null : scanCvAndRecommend),
+              ],
               if (cvSkills.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 Text('Habilidades detectadas: ${cvSkills.join(', ')}', style: const TextStyle(fontSize: 12, color: muted)),
@@ -1379,7 +1397,7 @@ class _CandidateHomeState extends State<CandidateHome> {
                 ],
               ),
               const SizedBox(height: 12),
-              if (recommendations.isNotEmpty)
+              if (candidateHasCv && recommendations.isNotEmpty)
                 ...recommendations
                     .where((j) => !skippedJobIds.contains(_jobId(j)))
                     .map((j) => SwipeJobCard(
