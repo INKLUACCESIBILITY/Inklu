@@ -139,6 +139,7 @@ class ApiService {
   Future<Map<String, dynamic>> updateApplicationStatus(String token, String id, String status) async => _patch('/applications/$id/status', token, {'status': status});
   Future<Map<String, dynamic>> withdrawApplication(String token, String id) async => _postAuth('/applications/$id/withdraw', token, {});
   Future<Map<String, dynamic>> analyzeCv(String token) async => _postAuth('/profile/cv/analyze', token, {});
+  Future<Map<String, dynamic>> reviewCv(String token) async => _postAuth('/profile/cv/review', token, {});
   Future<List<dynamic>> recommendations(String token) async { final result = await _getMap('/recommendations', token); final items = result['recommendations']; return items is List ? items : const []; }
   Future<List<dynamic>> chatMessages(String token, String applicationId) async => _getList('/applications/$applicationId/messages', token);
   Future<Map<String, dynamic>> sendChatMessage(String token, String applicationId, String content) async => _postAuth('/applications/$applicationId/messages', token, {'content': content});

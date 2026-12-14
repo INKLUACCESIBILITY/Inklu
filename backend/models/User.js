@@ -237,28 +237,7 @@ const UserSchema = new mongoose.Schema({
   fcmTokens: { type: [{ token: { type: String, required: true }, platform: { type: String, enum: ['android', 'ios', 'web'], default: 'android' }, updatedAt: { type: Date, default: Date.now } }], default: [], select: false }
 }, { timestamps: true });
 
-UserSchema.pre('save', async function autofillProfileFromCv() {
-  if (this.role !== 'candidate' || !this.cv?.data?.length) return;
-  if (!this.isModified('cv') && !this.isModified('cvAnalysis')) return;
-  try {
-    const extracted = await extractProfileFromCv(Buffer.from(this.cv.data), this.cv.fileName);
-    const profile = this.profile || {};
-    if (!String(profile.education || '').trim() && extracted.education) profile.education = extracted.education;
-    if (!String(profile.university || '').trim() && extracted.university) profile.university = extracted.university;
-    if (!String(profile.academicStatus || '').trim() && extracted.academicStatus) profile.academicStatus = extracted.academicStatus;
-    if (!String(profile.complementaryEducation || '').trim() && extracted.complementaryEducation) profile.complementaryEducation = extracted.complementaryEducation;
-    if (!String(profile.professionalSummary || '').trim() && extracted.professionalSummary) profile.professionalSummary = extracted.professionalSummary;
-    if ((!Number(profile.experience) || Number(profile.experience) < 1) && extracted.experience > 0) profile.experience = extracted.experience;
-    if (!String(profile.modality || '').trim() && extracted.modality) profile.modality = extracted.modality;
-    if (!String(profile.location || '').trim() && extracted.location) profile.location = extracted.location;
-    profile.skills = [...new Set([...(Array.isArray(profile.skills) ? profile.skills.map(String) : []), ...(extracted.skills || [])])].slice(0, 40);
-    profile.projects = [...new Set([...(Array.isArray(profile.projects) ? profile.projects.map(String) : []), ...(extracted.projects || [])])].slice(0, 20);
-    profile.certifications = [...new Set([...(Array.isArray(profile.certifications) ? profile.certifications.map(String) : []), ...(extracted.certifications || [])])].slice(0, 20);
-    if (!Array.isArray(profile.languages) || profile.languages.length === 0) profile.languages = extracted.languages || [];
-    if (!Array.isArray(profile.workExperience) || profile.workExperience.length === 0) profile.workExperience = extracted.workExperience || [];
-    this.profile = profile;
-  } catch (error) { console.error('No se pudo autocompletar el perfil desde el CV:', error.message); }
-});
-
 UserSchema.index({ conadisNumber: 1 }, { unique: true, partialFilterExpression: { conadisNumber: { $type: 'string' } } });
-module.exports = mongoose.model('User', UserSchema);
+const User = mongoose.model('User', UserSchema);
+User.extractProfileFromCv = extractProfileFromCv;
+module.exports = User;

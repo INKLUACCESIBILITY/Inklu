@@ -2942,7 +2942,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
     }
   }
 
-  Future<void> editProfile() async {
+  Future<void> editProfile({bool cvReview = false}) async {
     if (user == null) return;
     final birth = TextEditingController(text: profile['birth']?.toString() ?? '');
     final address = TextEditingController(text: profile['address']?.toString() ?? '');
@@ -3119,11 +3119,12 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Editar información personal'),
+          title: Text(cvReview ? 'Revisar información extraída del CV' : 'Editar información personal'),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (cvReview) const Padding(padding: EdgeInsets.only(bottom: 12), child: Text('Comprueba cada dato. La extracción puede contener errores; nada se guardará hasta que pulses “Confirmar y guardar”. Si cancelas, tu perfil anterior permanece sin cambios.', style: TextStyle(color: muted, fontSize: 12))),
                 F(birth, 'Fecha de nacimiento (dd/mm/aaaa)'),
                 F(address, 'Dirección'),
                 F(education, 'Carrera o formación profesional'),
@@ -3268,7 +3269,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
             FilledButton(
               onPressed: () {
                 final years = int.tryParse(experience.text.trim());
-                if (selectedLocation == null || selectedModality == null) {
+                if (!cvReview && (selectedLocation == null || selectedModality == null)) {
                   toast('Selecciona tu ubicación y modalidad laboral.');
                   return;
                 }
@@ -3278,7 +3279,7 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
                 }
                 Navigator.pop(dialogContext, true);
               },
-              child: const Text('Guardar cambios'),
+              child: Text(cvReview ? 'Confirmar y guardar' : 'Guardar cambios'),
             ),
           ],
         ),
@@ -3306,12 +3307,12 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
           'projects': projectsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
           'certifications': certificationsController.text.split('\n').map((item) => item.trim()).where((item) => item.isNotEmpty).take(20).toList(),
 
-          'location': selectedLocation,
-          'modality': selectedModality,
+          if (selectedLocation != null) 'location': selectedLocation,
+          if (selectedModality != null) 'modality': selectedModality,
         });
         if (mounted) {
           setState(() => user = updated);
-          toast('Tu perfil se actualizó correctamente.');
+          toast(cvReview ? 'Datos del CV revisados y guardados en tu perfil.' : 'Tu perfil se actualizó correctamente.');
         }
       } catch (x) {
         toast(x.toString().replaceFirst('Exception: ', ''));
@@ -3414,12 +3415,30 @@ class _CandidateProfilePanelState extends State<CandidateProfilePanel> {
       if (currentProfile['hasCv'] != true) {
         throw Exception('El servidor recibió el documento, pero no confirmó que el CV quedó guardado. Actualiza tu perfil e inténtalo nuevamente.');
       }
-      final analysis = await api.analyzeCv(widget.token);
+      final review = await api.reviewCv(widget.token);
+      final extracted = review['extracted'] is Map
+          ? Map<String, dynamic>.from(review['extracted'] as Map)
+          : <String, dynamic>{};
+      final existingProfile = Map<String, dynamic>.from(currentProfile['profile'] is Map
+          ? currentProfile['profile'] as Map
+          : <String, dynamic>{});
+      final reviewProfile = Map<String, dynamic>.from(existingProfile);
+      extracted.forEach((key, value) {
+        final hasExtractedValue = value is List
+            ? value.isNotEmpty
+            : value is num
+                ? value > 0
+                : value != null && value.toString().trim().isNotEmpty;
+        if (hasExtractedValue) reviewProfile[key] = value;
+      });
+      setState(() {
+        user = {
+          ...currentProfile,
+          'profile': reviewProfile,
+        };
+      });
+      await editProfile(cvReview: true);
       await loadProfile();
-      final skills = (analysis['skills'] as List?)?.map((e) => e.toString()).toList() ?? [];
-      toast(skills.isEmpty
-          ? 'CV leído. Revisa los datos que se pudieron extraer y completa tu perfil manualmente si falta información.'
-          : 'CV leído y perfil autocompletado. Se detectaron: ${skills.take(6).join(', ')}. Revisa y edita los datos antes de generar tu CV ATS.');
     } catch (x) {
       toast(x.toString().replaceFirst('Exception: ', ''));
     } finally {
