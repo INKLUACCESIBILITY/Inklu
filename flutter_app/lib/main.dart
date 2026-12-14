@@ -1733,6 +1733,7 @@ class _ApplyPageState extends State<ApplyPage> {
         margin: const pw.EdgeInsets.fromLTRB(48, 42, 48, 42),
         build: (_) => [
           pw.Text(name.isEmpty ? 'NOMBRE Y APELLIDOS' : name, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
+          paragraph('CV adaptado para: $jobTitle · $companyName'),
           paragraph([email, phone, (profile['location'] ?? '').toString()].where((v) => v.trim().isNotEmpty).join(' | ')),
           heading('Perfil profesional'),
           if (summary.isNotEmpty) paragraph(summary),
