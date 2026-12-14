@@ -1164,6 +1164,7 @@ app.patch('/api/notifications/:id/read', auth, async (req, res) => {
 app.get('/api/recommendations', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Las recomendaciones están disponibles para candidatos.' });
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para buscar empleo y recibir ofertas personalizadas, primero debes subir tu CV desde tu perfil.' });
     const uploadedAt = req.user.cv?.uploadedAt ? new Date(req.user.cv.uploadedAt).getTime() : 0;
     const cachedAt = req.user.cvAnalysis?.sourceUploadedAt ? new Date(req.user.cvAnalysis.sourceUploadedAt).getTime() : 0;
     let candidate = req.user;
@@ -1356,6 +1357,9 @@ app.delete('/api/jobs/saved-searches/:id', auth, async (req, res) => {
 
 app.get('/api/jobs', auth, async (req, res) => {
   try {
+    if (req.user.role === 'candidate' && !req.user.cv?.size) {
+      return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para buscar empleo necesitas subir tu CV. Súbelo desde tu perfil para ver ofertas adecuadas a tu experiencia.' });
+    }
     const clean = value => String(value || '').trim().slice(0, 100);
     const escapeRegex = value => value.split('').map(character => {
       const isMeta = '.^$*+?()[]{}|'.includes(character) || character.charCodeAt(0) === 92;
@@ -1617,6 +1621,7 @@ app.get('/api/applications/:id/cv', auth, async (req, res) => {
 app.post('/api/applications/cover-letter', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Solo los candidatos pueden generar cartas.' });
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Sube tu CV antes de preparar una postulación.' });
     if (!mongoose.isValidObjectId(req.body?.jobId)) return res.status(400).json({ message: 'Oferta no válida.' });
     const [candidate, job] = await Promise.all([
       User.findById(req.user._id).select('name profile cvAnalysis'),
@@ -1634,6 +1639,7 @@ app.post('/api/applications/cover-letter', auth, async (req, res) => {
 app.post('/api/applications', auth, async (req, res) => {
   try {
     if (req.user.role !== 'candidate') return res.status(403).json({ message: 'Solo los candidatos pueden postularse.' });
+    if (!req.user.cv?.size) return res.status(409).json({ code: 'CV_REQUIRED', message: 'Para postularte debes tener un CV subido a tu perfil.' });
     const job = await Job.findOne({ _id: req.body?.jobId, active: true });
     if (!job) return res.status(404).json({ message: 'La oferta no existe o ya no está disponible.' });
     const coverLetter = String(req.body?.coverLetter || '').trim();
